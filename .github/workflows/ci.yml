@@ -20,7 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: check for oracle token
+        id: has_oracle_token
+        run: echo "value=${{ secrets.ANALYSIS_V2_CHECKOUT_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
       - name: checkout analysis_v2 oracle
+        if: steps.has_oracle_token.outputs.value == 'true'
         uses: actions/checkout@v4
         with:
           repository: yuping322/analysis_v2

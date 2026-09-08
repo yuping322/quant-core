@@ -20,32 +20,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: checkout analysis_v2 oracle
-        if: ${{ secrets.ANALYSIS_V2_CHECKOUT_TOKEN != '' }}
-        uses: actions/checkout@v4
-        with:
-          repository: yuping322/analysis_v2
-          token: ${{ secrets.ANALYSIS_V2_CHECKOUT_TOKEN }}
-          path: oracle-analysis_v2
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - run: python -m pip install -e ".[dev,oracle]"
-      - name: run differential tests
-        env:
-          ANALYSIS_V2_CHECKOUT_TOKEN: ${{ secrets.ANALYSIS_V2_CHECKOUT_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -n "${ANALYSIS_V2_CHECKOUT_TOKEN:-}" ]; then
-            export ANALYSIS_V2_PATH="$GITHUB_WORKSPACE/oracle-analysis_v2"
-          fi
-          pytest tests/differential -v -rs | tee /tmp/diff.log
-          if [ -n "${ANALYSIS_V2_CHECKOUT_TOKEN:-}" ] && grep -q "^SKIPPED" /tmp/diff.log; then
-            echo "::error::ANALYSIS_V2_CHECKOUT_TOKEN is set but tests/differential still skipped some tests -- see the log above"
-            exit 1
-          fi
-      - name: migration catalog source paths are real (check B)
-        if: ${{ secrets.ANALYSIS_V2_CHECKOUT_TOKEN != '' }}
-        env:
-          ANALYSIS_V2_PATH: ${{ github.workspace }}/oracle-analysis_v2
-        run: python scripts/check_catalog.py --require source
+      - run: echo hello

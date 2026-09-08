@@ -20,4 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: checkout analysis_v2 oracle
+        if: ${{ secrets.ANALYSIS_V2_CHECKOUT_TOKEN != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: yuping322/analysis_v2
+          token: ${{ secrets.ANALYSIS_V2_CHECKOUT_TOKEN }}
+          path: oracle-analysis_v2
       - run: echo hello

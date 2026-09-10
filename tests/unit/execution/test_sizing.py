@@ -113,3 +113,18 @@ def test_filter_minimum_notional_boundary_is_exclusive():
 def test_filter_minimum_notional_rejects_shape_mismatch():
     with pytest.raises(ValueError):
         filter_minimum_notional(np.array([1.0, 2.0]), np.array([1.0]), minimum=1.0)
+
+
+def test_target_quantities_rejects_nan_equity():
+    with pytest.raises(ValueError):
+        target_quantities(np.array([0.5, 0.5]), float("nan"), np.array([100.0, 50.0]))
+
+
+def test_round_lots_rejects_nan_lot_size():
+    with pytest.raises(ValueError):
+        round_lots(np.array([100.0]), float("nan"))
+
+
+def test_filter_minimum_notional_rejects_negative_minimum():
+    with pytest.raises(ValueError):
+        filter_minimum_notional(np.array([10.0]), np.array([5.0]), minimum=-1.0)

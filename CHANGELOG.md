@@ -2,7 +2,88 @@
 
 ## 0.1.0.dev0 (unreleased)
 
-### Batch 29 — end-to-end verification against real, registered analysis_v2 factor classes
+### Batch 30 — release-blocking correctness and input-validation fixes (P0)
+
+A dozen release-blocking defects, found by direct reproduction against
+this repo's actual behavior (not assumed from a defect list) and each
+confirmed with a failing-then-passing test:
+
+1. **`rebalance_backtest`'s NAV base silently excluded cash and broke
+   market-neutral books.** The "held with drift" mechanism computed
+   ``portfolio_value_prev``/``segment_end_value`` as the invested legs'
+   own dollar value (``sum(target_weight * cum_growth)``) and used that
+   as the weight-normalization denominator. For a fully-invested
+   long-only target (weights sum to 1) this is harmless, but for a
+   partially-invested or dollar-neutral long/short target (e.g. 50% long
+   / -50% short, net exposure ~0) that denominator passes through zero,
+   and the existing ``.replace(0.0, np.nan).fillna(0.0)`` guard silently
+   collapsed every subsequent drifted weight -- and every realized
+   return -- to 0, for the rest of the segment. A daily-rebalanced 50/-50
+   book reproduced this as a flat 0.0 return and NAV=1.0 every single
+   day, when the correct answer tracks ``0.5*rA - 0.5*rB``. Fixed by
+   including the uninvested/borrowed remainder (``1 - sum(target
+   weights)``, assumed to earn a flat 0% as cash) in the value base, and
+   by raising instead of silently zeroing if that total value base still
+   drops to zero or below (a genuine wipeout, not a normal construction).
+2. `backtest_weights`: NaN in `weights` is now rejected (previously
+   `.fillna(0.0)` silently reinterpreted a bad/missing signal as "no
+   position"); NaN in `returns` is now rejected *only* when the
+   corresponding shifted weight is nonzero (a held position with an
+   unknown return was previously summed via pandas' `skipna` default as
+   if it were a real zero return; an unheld asset's NaN return is
+   harmless and still doesn't raise). `lag` must now be non-negative
+   (`lag=-1` previously applied a future weight to today's return with
+   no validation at all).
+3. `rebalance_backtest`: a `target_weights` column absent from `prices`
+   (a typo, delisting, or missing price feed) is now a `ValueError`
+   instead of being silently dropped via `.reindex(columns=prices
+   .columns)`, which understated the intended exposure without any
+   signal that it had happened.
+4. Both backtest functions now reject empty `weights`/`returns`/`prices`/
+   `target_weights` with a clear `ValueError` instead of an incidental
+   `TypeError`/`IndexError` from whatever pandas operation happened to
+   run into the empty frame first.
+5. `cost_model` output (a caller-supplied callable) is now validated in
+   both functions: must be a `pd.Series` sharing the turnover series's
+   index, with finite, non-negative values. Previously an unvalidated
+   negative "cost" silently inflated returns, a NaN cost NaN'd every
+   downstream NAV point, and a mismatched index silently misaligned.
+6. **Accounting ledger now rejects non-finite values everywhere they can
+   enter**: `Fill.price`/`quantity`, `apply_fill`'s `fee`,
+   `Dividend.amount_per_share`, `Split.ratio`, and `Position`/
+   `AccountState`'s own fields all reject NaN/inf at construction, rather
+   than one bad event silently turning cash and every position into NaN.
+7. `execution.fills.fill_at_price`/`participation_fill` reject NaN/inf
+   `quantity`/`price`/`available_quantity`/`bar_volume` -- previously a
+   NaN `available_quantity` (or price) passed the existing `< 0`/`<= 0`
+   guards (a NaN comparison is always `False`) and, combined with
+   Python's `min()` keeping its first argument on a NaN comparison,
+   produced a fill result no caller would expect (e.g. reporting "fully
+   filled" for a NaN available quantity).
+8. `market_rules.settlement.settlement_date` rejects a negative
+   `settlement_days` (previously silently walked *backward* from the
+   trade date -- settling before the trade happened).
+9. `execution.sizing` (`target_quantities`, `round_lots`,
+   `filter_minimum_notional`) and `market_rules.sizing.meets_minimum` now
+   reject NaN/inf in `equity`/`weights`/`lot_sizes`/`trades`/`prices` and
+   a negative `minimum`/`minimum_value`, instead of quietly propagating
+   NaN through to a share-quantity result.
+10. `portfolio.scaling.volatility_target_weights` and every
+    `portfolio.optimization` solver entry point now reject a non-finite
+    `covariance`/`expected_returns`/`budgets`/`benchmark_weights` via a
+    shared `covariance` check, instead of handing an optimizer a matrix
+    with a NaN entry.
+11. **Positive-integer contracts are now enforced at two public
+    boundaries** that previously only had a type *hint*, not a runtime
+    check: `AlphaOutput.horizon` (a fractional or NaN horizon is
+    rejected; `0` remains valid) and `signals.holding.hold_signal`'s
+    `periods` (must be a positive integer when given -- `0`, a negative
+    count, and a fractional bar count are all rejected).
+
+New shared validators (`require_finite`, `require_positive`,
+`require_non_negative`, `require_positive_integer`, `require_non_empty`)
+added to the internal `quant_core._validate` module so future callers
+don't hand-roll their own NaN/inf/shape checks.
 
 Requested as a pre-migration verification pass, one tier stronger than
 anything F1–F4 (Batch 24–27) did. Every existing differential test in

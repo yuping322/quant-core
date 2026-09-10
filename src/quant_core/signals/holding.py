@@ -37,7 +37,20 @@ def hold_signal(
     not as truthy -- ``bool(float("nan"))`` is ``True`` in Python/NumPy,
     which would otherwise silently turn a missing observation into a
     phantom entry or exit.
+
+    Raises
+    ------
+    ValueError
+        If ``entries`` and ``exits`` do not share the same index, or if
+        ``periods`` is given and is not a positive integer -- ``0``,
+        a negative count, or a fractional bar count have no coherent
+        meaning as "hold for N more bars" and would otherwise be
+        silently coerced into whatever the comparison happens to do.
     """
+    if periods is not None and (
+        not np.isfinite(periods) or periods < 1 or periods != int(periods)
+    ):
+        raise ValueError(f"hold_signal: periods must be a positive integer, got {periods!r}")
     if exits is not None and not entries.index.equals(exits.index):
         raise ValueError("hold_signal: entries and exits must share the same index")
 

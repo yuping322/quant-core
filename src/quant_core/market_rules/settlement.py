@@ -19,14 +19,22 @@ def settlement_date(trade_date, *, settlement_days: int, sessions: np.ndarray):
 
     ``trade_date`` may be scalar or array-like; the return matches that
     shape. ``sessions`` must be sorted ascending with no duplicates.
+    ``settlement_days`` must be a non-negative integer -- a negative value
+    would mean "settles before the trade happened", which is not T+N
+    settlement, just an unvalidated arithmetic accident.
 
     Raises
     ------
     ValueError
-        If any ``trade_date`` is not itself present in ``sessions``, or if
+        If ``settlement_days`` is negative or not integral, if any
+        ``trade_date`` is not itself present in ``sessions``, or if
         walking ``settlement_days`` forward runs past the end of
         ``sessions``.
     """
+    if settlement_days < 0 or settlement_days != int(settlement_days):
+        raise ValueError(
+            f"settlement_days must be a non-negative integer, got {settlement_days!r}"
+        )
     sessions_arr = np.asarray(sessions)
     is_scalar = np.ndim(trade_date) == 0
     trade_date_arr = np.atleast_1d(np.asarray(trade_date))

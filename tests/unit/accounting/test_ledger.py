@@ -160,3 +160,41 @@ def test_apply_fill_rejects_negative_fee():
     account = _account(cash=100.0)
     with pytest.raises(ValueError):
         apply_fill(account, Fill("AAA", 1.0, 10.0), fee=-5.0)
+
+
+def test_fill_rejects_nan_quantity():
+    with pytest.raises(ValueError):
+        Fill("AAA", float("nan"), 10.0)
+
+
+def test_fill_rejects_inf_price():
+    with pytest.raises(ValueError):
+        Fill("AAA", 1.0, float("inf"))
+
+
+def test_apply_fill_rejects_nan_fee():
+    account = _account(cash=100.0)
+    with pytest.raises(ValueError):
+        apply_fill(account, Fill("AAA", 1.0, 10.0), fee=float("nan"))
+
+
+def test_dividend_rejects_nan_amount():
+    with pytest.raises(ValueError):
+        Dividend("AAA", float("nan"))
+
+
+def test_split_rejects_nan_or_inf_ratio():
+    with pytest.raises(ValueError):
+        Split("AAA", float("nan"))
+    with pytest.raises(ValueError):
+        Split("AAA", float("inf"))
+
+
+def test_position_rejects_nan():
+    with pytest.raises(ValueError):
+        Position(float("nan"), 10.0)
+
+
+def test_account_state_rejects_nan_cash():
+    with pytest.raises(ValueError):
+        AccountState(cash=float("nan"), positions={})

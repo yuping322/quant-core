@@ -9,6 +9,7 @@ dividend, ``0`` for a split -- every function here satisfies
 
 from __future__ import annotations
 
+import math
 from types import MappingProxyType
 
 from quant_core.accounting.types import AccountState, Dividend, Fill, LedgerEntry, Position, Split
@@ -53,10 +54,12 @@ def apply_fill(account: AccountState, fill: Fill, fee: float) -> tuple[AccountSt
     Raises
     ------
     ValueError
-        If ``fee`` is negative -- a negative fee would be a rebate, which
-        this function does not model; a real rebate is its own explicit
-        event, not a sign flip on this parameter.
+        If ``fee`` is NaN, inf, or negative -- a negative fee would be a
+        rebate, which this function does not model; a real rebate is its
+        own explicit event, not a sign flip on this parameter.
     """
+    if not math.isfinite(fee):
+        raise ValueError(f"apply_fill: fee must be finite, got {fee!r}")
     if fee < 0:
         raise ValueError(f"apply_fill: fee must be non-negative, got {fee!r}")
     existing = account.positions.get(fill.symbol, Position(0.0, 0.0))

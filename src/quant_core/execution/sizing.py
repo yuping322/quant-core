@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from quant_core._validate import require_finite, require_non_negative, require_positive
+
 
 def target_quantities(
     weights: np.ndarray,
@@ -34,8 +36,10 @@ def target_quantities(
     Raises
     ------
     ValueError
-        If ``weights``/``prices``/``multipliers`` shapes disagree, or if
-        any price or multiplier is non-positive.
+        If ``weights``/``prices``/``multipliers`` shapes disagree, if
+        ``weights`` or ``equity`` is NaN/inf, or if any price or
+        multiplier is non-positive (which also rejects NaN, since a NaN
+        comparison is never true against a bare ``<= 0`` check).
     """
     w = np.asarray(weights, dtype=float)
     p = np.asarray(prices, dtype=float)
@@ -44,10 +48,10 @@ def target_quantities(
     m = np.ones_like(w) if multipliers is None else np.asarray(multipliers, dtype=float)
     if m.shape != w.shape:
         raise ValueError(f"multipliers shape {m.shape} does not match weights shape {w.shape}")
-    if np.any(p <= 0):
-        raise ValueError("prices must be strictly positive")
-    if np.any(m <= 0):
-        raise ValueError("multipliers must be strictly positive")
+    require_finite(w, name="target_quantities: weights")
+    require_finite(equity, name="target_quantities: equity")
+    require_positive(p, name="target_quantities: prices")
+    require_positive(m, name="target_quantities: multipliers")
     return w * equity / (p * m)
 
 
@@ -59,6 +63,11 @@ def trade_deltas(current_quantities: np.ndarray, target_quantities: np.ndarray) 
     ``target_quantities`` (this module's function) and
     :func:`round_lots`/:func:`quant_core.execution.fills.fill_at_price`
     use throughout.
+
+    Raises
+    ------
+    ValueError
+        If the two shapes disagree, or either array contains NaN/inf.
     """
     current = np.asarray(current_quantities, dtype=float)
     target = np.asarray(target_quantities, dtype=float)
@@ -67,6 +76,8 @@ def trade_deltas(current_quantities: np.ndarray, target_quantities: np.ndarray) 
             f"current_quantities shape {current.shape} does not match "
             f"target_quantities shape {target.shape}"
         )
+    require_finite(current, name="trade_deltas: current_quantities")
+    require_finite(target, name="trade_deltas: target_quantities")
     return target - current
 
 
@@ -89,11 +100,17 @@ def round_lots(
 
     ``lot_sizes`` may be a scalar (one lot size for every asset) or an
     array matching ``quantities``' shape.
+
+    Raises
+    ------
+    ValueError
+        If ``quantities`` contains NaN/inf, if ``lot_sizes`` is not
+        finite and strictly positive, or if ``method`` is unknown.
     """
     q = np.asarray(quantities, dtype=float)
+    require_finite(q, name="round_lots: quantities")
     lots = np.broadcast_to(np.asarray(lot_sizes, dtype=float), q.shape)
-    if np.any(lots <= 0):
-        raise ValueError("lot_sizes must be strictly positive")
+    require_positive(lots, name="round_lots: lot_sizes")
 
     ratio = q / lots
     if method == "toward_zero":
@@ -120,10 +137,21 @@ def filter_minimum_notional(
     execute economically) is Tier 1, but the threshold itself is an
     exchange/broker convention with no universal value -- see ADR-0006's
     "formula vs. convention" split (docs/decisions/0006-admission-tiers.md).
+
+    Raises
+    ------
+    ValueError
+        If the shapes disagree, if ``trades``/``prices`` contain NaN/inf,
+        or if ``minimum`` is negative or non-finite (a negative minimum
+        can never filter anything, so is rejected as a caller error
+        rather than silently accepted as a no-op threshold).
     """
     t = np.asarray(trades, dtype=float)
     p = np.asarray(prices, dtype=float)
     if t.shape != p.shape:
         raise ValueError(f"trades shape {t.shape} does not match prices shape {p.shape}")
+    require_finite(t, name="filter_minimum_notional: trades")
+    require_finite(p, name="filter_minimum_notional: prices")
+    require_non_negative(minimum, name="filter_minimum_notional: minimum")
     notional = np.abs(t) * p
     return np.where(notional < minimum, 0.0, t)

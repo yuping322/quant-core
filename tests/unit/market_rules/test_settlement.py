@@ -38,6 +38,11 @@ def test_settlement_date_rejects_out_of_range():
         settlement_date(np.datetime64("2024-01-09"), settlement_days=1, sessions=SESSIONS)
 
 
+def test_settlement_date_rejects_negative_settlement_days():
+    with pytest.raises(ValueError):
+        settlement_date(np.datetime64("2024-01-02"), settlement_days=-1, sessions=SESSIONS)
+
+
 def test_sellable_quantity_hand_computed():
     lots = [
         (np.datetime64("2024-01-02"), 100.0),

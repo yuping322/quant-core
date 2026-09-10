@@ -71,3 +71,20 @@ def test_participation_fill_rejects_bad_rate():
         participation_fill(1.0, bar_volume=100.0, participation_rate=0.0)
     with pytest.raises(ValueError):
         participation_fill(1.0, bar_volume=100.0, participation_rate=1.5)
+
+
+def test_fill_at_price_rejects_nan_price():
+    with pytest.raises(ValueError):
+        fill_at_price(10.0, float("nan"))
+
+
+def test_fill_at_price_rejects_nan_available_quantity():
+    with pytest.raises(ValueError):
+        fill_at_price(10.0, 100.0, available_quantity=float("nan"))
+
+
+def test_participation_fill_rejects_nan_or_inf_volume():
+    with pytest.raises(ValueError):
+        participation_fill(10.0, bar_volume=float("nan"), participation_rate=0.1)
+    with pytest.raises(ValueError):
+        participation_fill(10.0, bar_volume=float("inf"), participation_rate=0.1)

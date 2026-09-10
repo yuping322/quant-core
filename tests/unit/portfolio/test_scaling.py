@@ -57,3 +57,10 @@ def test_volatility_target_weights_rejects_zero_max_leverage():
     sigma = np.array([[0.04, 0.0], [0.0, 0.09]])
     with pytest.raises(ValueError):
         volatility_target_weights(weights, sigma, target_volatility=0.1, max_leverage=0.0)
+
+
+def test_volatility_target_weights_rejects_nan_covariance():
+    weights = np.array([0.5, 0.5])
+    sigma = np.array([[np.nan, 0.0], [0.0, 0.01]])
+    with pytest.raises(ValueError):
+        volatility_target_weights(weights, sigma, target_volatility=0.1)

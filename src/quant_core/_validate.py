@@ -101,3 +101,56 @@ def is_constant(x: np.ndarray | pd.Series, *, tol: float = 1e-12) -> bool:
     if valid.size == 0:
         return True
     return bool(np.nanmax(valid) - np.nanmin(valid) < tol)
+
+
+def require_finite(x: object, name: str = "x") -> None:
+    """Reject NaN/+-inf anywhere in a scalar, array, Series, or DataFrame.
+
+    Used at public boundaries that would otherwise let a non-finite input
+    (a bad price, a NaN cost, an inf covariance entry) silently propagate
+    into cash, positions, or an optimizer -- rather than each call site
+    hand-rolling its own ``np.isnan``/``np.isinf`` check.
+    """
+    arr = np.asarray(x, dtype=float)
+    if not np.all(np.isfinite(arr)):
+        raise ValueError(f"{name} must be finite (no NaN/inf), got {x!r}")
+
+
+def require_positive(x: object, name: str = "x") -> None:
+    """Reject non-positive, NaN, or inf values (scalar or array-like).
+
+    NaN comparisons (``nan <= 0``) are always ``False`` in Python/NumPy,
+    so a plain ``if x <= 0: raise`` silently admits NaN -- this checks
+    finiteness first so a NaN is caught rather than passed through.
+    """
+    arr = np.asarray(x, dtype=float)
+    if not np.all(np.isfinite(arr)) or np.any(arr <= 0):
+        raise ValueError(f"{name} must be finite and strictly positive, got {x!r}")
+
+
+def require_non_negative(x: object, name: str = "x") -> None:
+    """Reject negative, NaN, or inf values (scalar or array-like)."""
+    arr = np.asarray(x, dtype=float)
+    if not np.all(np.isfinite(arr)) or np.any(arr < 0):
+        raise ValueError(f"{name} must be finite and non-negative, got {x!r}")
+
+
+def require_positive_integer(x: object, name: str = "x") -> None:
+    """Reject anything but a strictly-positive integral value: rejects
+    floats with a fractional part (``1.5``), non-positive values (``0``,
+    ``-1``), and NaN/inf, but accepts an integral-valued float (``2.0``)
+    since callers often compute a period count arithmetically.
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float, np.integer, np.floating)):
+        raise TypeError(f"{name} must be an int, got {type(x).__name__}")
+    value = float(x)
+    if not np.isfinite(value) or value <= 0 or value != int(value):
+        raise ValueError(f"{name} must be a positive integer, got {x!r}")
+
+
+def require_non_empty(x: pd.Series | pd.DataFrame, name: str = "x") -> None:
+    """Reject an empty Series/DataFrame (zero rows) with a clear message,
+    instead of letting it reach a lower-level operation (e.g. a resample
+    or index op) that raises an unrelated, confusing error."""
+    if len(x) == 0:
+        raise ValueError(f"{name} must not be empty")

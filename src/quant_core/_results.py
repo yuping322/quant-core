@@ -7,6 +7,7 @@ field-level meaning. Do not use bare tuples for multi-value returns
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 
@@ -214,10 +215,12 @@ class AlphaOutput:
     ------
     ValueError
         At construction, if ``direction`` is not one of ``-1, 0, 1``, if
-        ``horizon`` is negative, if ``confidence`` is outside ``[0, 1]``,
-        or if ``valid_until`` precedes ``known_at`` -- validated here
-        (once, at the boundary) rather than by every function that later
-        consumes an ``AlphaOutput``.
+        ``horizon`` is negative or not integral (a fractional "number of
+        periods" has no meaning under this module's own period-count
+        convention), if ``confidence`` is outside ``[0, 1]``, or if
+        ``valid_until`` precedes ``known_at`` -- validated here (once, at
+        the boundary) rather than by every function that later consumes
+        an ``AlphaOutput``.
     """
 
     score: float
@@ -232,8 +235,16 @@ class AlphaOutput:
             raise ValueError(
                 f"AlphaOutput.direction must be one of -1, 0, 1, got {self.direction!r}"
             )
-        if self.horizon < 0:
-            raise ValueError(f"AlphaOutput.horizon must be non-negative, got {self.horizon!r}")
+        if (
+            not isinstance(self.horizon, (int, float))
+            or isinstance(self.horizon, bool)
+            or not math.isfinite(self.horizon)
+            or self.horizon < 0
+            or self.horizon != int(self.horizon)
+        ):
+            raise ValueError(
+                f"AlphaOutput.horizon must be a non-negative integer, got {self.horizon!r}"
+            )
         if not 0.0 <= self.confidence <= 1.0:
             raise ValueError(f"AlphaOutput.confidence must be in [0, 1], got {self.confidence!r}")
         # known_at/valid_until are typed `object` (any orderable value the

@@ -70,6 +70,18 @@ def test_alpha_output_rejects_valid_until_before_known_at():
         AlphaOutput(score=1.0, direction=1, horizon=5, confidence=0.5, known_at=10, valid_until=5)
 
 
+def test_alpha_output_rejects_fractional_horizon():
+    with pytest.raises(ValueError):
+        AlphaOutput(score=1.0, direction=1, horizon=1.5, confidence=0.5, known_at=0, valid_until=5)
+
+
+def test_alpha_output_rejects_nan_horizon():
+    with pytest.raises(ValueError):
+        AlphaOutput(
+            score=1.0, direction=1, horizon=float("nan"), confidence=0.5, known_at=0, valid_until=5
+        )
+
+
 def test_alpha_output_accepts_valid_until_equal_to_known_at():
     output = AlphaOutput(
         score=1.0, direction=1, horizon=0, confidence=0.5, known_at=5, valid_until=5

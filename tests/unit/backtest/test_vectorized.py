@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -146,6 +147,92 @@ def test_rebalance_backtest_turnover_only_on_rebalance_days():
     # Only one rebalance (day 0); no trading happens on days 1-3 even
     # though the weight drifts -- drift is not turnover.
     assert list(result.turnover.iloc[1:]) == [0.0, 0.0, 0.0]
+
+
+def test_backtest_weights_rejects_negative_lag():
+    idx = pd.date_range("2024-01-01", periods=2, freq="D")
+    weights = pd.DataFrame({"A": [1.0, 1.0]}, index=idx)
+    returns = pd.DataFrame({"A": [0.1, 0.1]}, index=idx)
+    with pytest.raises(ValueError):
+        backtest_weights(weights, returns, lag=-1)
+
+
+def test_backtest_weights_rejects_empty_inputs():
+    empty = pd.DataFrame(columns=["A"])
+    with pytest.raises(ValueError):
+        backtest_weights(empty, empty)
+
+
+def test_backtest_weights_rejects_nan_weight():
+    idx = pd.date_range("2024-01-01", periods=2, freq="D")
+    weights = pd.DataFrame({"A": [1.0, np.nan]}, index=idx)
+    returns = pd.DataFrame({"A": [0.1, 0.1]}, index=idx)
+    with pytest.raises(ValueError):
+        backtest_weights(weights, returns, lag=0)
+
+
+def test_backtest_weights_rejects_nan_return_for_held_asset():
+    idx = pd.date_range("2024-01-01", periods=2, freq="D")
+    weights = pd.DataFrame({"A": [1.0, 1.0]}, index=idx)
+    returns = pd.DataFrame({"A": [0.1, np.nan]}, index=idx)
+    with pytest.raises(ValueError):
+        backtest_weights(weights, returns, lag=0)
+
+
+def test_backtest_weights_allows_nan_return_for_unheld_asset():
+    idx = pd.date_range("2024-01-01", periods=2, freq="D")
+    weights = pd.DataFrame({"A": [1.0, 1.0], "B": [0.0, 0.0]}, index=idx)
+    returns = pd.DataFrame({"A": [0.1, 0.1], "B": [np.nan, np.nan]}, index=idx)
+    result = backtest_weights(weights, returns, lag=0)
+    assert list(result.gross_returns) == pytest.approx([0.1, 0.1])
+
+
+def test_backtest_weights_rejects_bad_cost_model_output():
+    idx = pd.date_range("2024-01-01", periods=2, freq="D")
+    weights = pd.DataFrame({"A": [1.0, 0.5]}, index=idx)  # nonzero turnover on day 2
+    returns = pd.DataFrame({"A": [0.1, 0.1]}, index=idx)
+    with pytest.raises(ValueError):
+        backtest_weights(weights, returns, lag=0, cost_model=lambda t: t * -1.0)
+    with pytest.raises(ValueError):
+        backtest_weights(weights, returns, lag=0, cost_model=lambda t: t * np.nan)
+    with pytest.raises(TypeError):
+        backtest_weights(weights, returns, lag=0, cost_model=lambda t: t.to_numpy())
+
+
+def test_rebalance_backtest_rejects_target_weight_column_not_in_prices():
+    idx = pd.date_range("2024-01-01", periods=3, freq="D")
+    prices = pd.DataFrame({"A": [100.0, 101.0, 102.0]}, index=idx)
+    target_weights = pd.DataFrame({"A": [0.5], "TYPO": [0.5]}, index=[idx[0]])
+    with pytest.raises(ValueError):
+        rebalance_backtest(prices, target_weights, frequency="D")
+
+
+def test_rebalance_backtest_rejects_empty_inputs():
+    empty = pd.DataFrame(columns=["A"])
+    with pytest.raises(ValueError):
+        rebalance_backtest(empty, empty, frequency="D")
+
+
+def test_rebalance_backtest_market_neutral_book_matches_daily_rebalance():
+    # Cash must be included in the NAV base: a dollar-neutral (50% long,
+    # -50% short) book has ~0 *net* exposure, but its NAV is still ~1
+    # (the uninvested/borrowed remainder is cash earning a flat 0%). Using
+    # the invested legs' own net dollar value as the value base (the pre-
+    # fix behavior) makes that denominator pass through 0 and silently
+    # collapses every realized return to 0.
+    idx = pd.date_range("2024-01-01", periods=4, freq="D")
+    prices = pd.DataFrame(
+        {"A": [100.0, 101.0, 99.0, 102.0], "B": [100.0, 99.0, 101.0, 98.0]}, index=idx
+    )
+    # A target row on every day (not just the first) so frequency="D"
+    # actually rebalances daily back to 50/-50 -- otherwise the position
+    # only rebalances once and then drifts, which this test isn't about.
+    target_weights = pd.DataFrame({"A": [0.5] * 4, "B": [-0.5] * 4}, index=idx)
+    result = rebalance_backtest(prices, target_weights, frequency="D")
+    rA = prices["A"].pct_change()
+    rB = prices["B"].pct_change()
+    expected = (0.5 * rA - 0.5 * rB).fillna(0.0)
+    pd.testing.assert_series_equal(result.gross_returns, expected, check_names=False)
 
 
 def test_rebalance_backtest_turnover_uses_drifted_weight_not_stale_target():

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from quant_core._validate import require_finite, require_non_negative
 from quant_core.execution.sizing import round_lots as round_to_lot
 
 __all__ = ["meets_minimum", "round_to_lot"]
@@ -25,9 +26,18 @@ def meets_minimum(quantities: np.ndarray, prices: np.ndarray, *, minimum_value: 
     :func:`quant_core.execution.sizing.filter_minimum_notional`'s filtered
     array: this module answers "can this order be placed at all", the
     caller decides what to do about a ``False``.
+
+    Raises
+    ------
+    ValueError
+        If the shapes disagree, if ``quantities``/``prices`` contain
+        NaN/inf, or if ``minimum_value`` is negative or non-finite.
     """
     q = np.asarray(quantities, dtype=float)
     p = np.asarray(prices, dtype=float)
     if q.shape != p.shape:
         raise ValueError(f"quantities shape {q.shape} does not match prices shape {p.shape}")
+    require_finite(q, name="meets_minimum: quantities")
+    require_finite(p, name="meets_minimum: prices")
+    require_non_negative(minimum_value, name="meets_minimum: minimum_value")
     return np.abs(q) * p >= minimum_value

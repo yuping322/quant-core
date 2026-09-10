@@ -94,3 +94,21 @@ def test_debounce_signal_nan_not_triggered():
     signal = pd.Series([np.nan, True, False])
     result = debounce_signal(signal, min_gap=5)
     assert list(result) == [False, True, False]
+
+
+def test_hold_signal_rejects_zero_periods():
+    entries = pd.Series([True, False, False])
+    with pytest.raises(ValueError):
+        hold_signal(entries, periods=0)
+
+
+def test_hold_signal_rejects_negative_periods():
+    entries = pd.Series([True, False, False])
+    with pytest.raises(ValueError):
+        hold_signal(entries, periods=-2)
+
+
+def test_hold_signal_rejects_fractional_periods():
+    entries = pd.Series([True, False, False])
+    with pytest.raises(ValueError):
+        hold_signal(entries, periods=1.5)

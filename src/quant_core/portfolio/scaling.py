@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from quant_core._validate import require_finite
+
 
 def volatility_target_weights(
     weights: np.ndarray,
@@ -42,6 +44,8 @@ def volatility_target_weights(
         raise ValueError(f"max_leverage must be positive, got {max_leverage}")
     w = np.asarray(weights, dtype=float)
     sigma = np.asarray(covariance, dtype=float)
+    require_finite(w, name="volatility_target_weights: weights")
+    require_finite(sigma, name="volatility_target_weights: covariance")
     current_volatility = float(np.sqrt(max(w @ sigma @ w, 0.0)))
     if current_volatility == 0.0:
         raise ValueError("volatility_target_weights: current portfolio volatility is exactly zero")

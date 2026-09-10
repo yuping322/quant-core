@@ -22,6 +22,7 @@ value.
 from __future__ import annotations
 
 from quant_core._results import FillResult
+from quant_core._validate import require_finite, require_non_negative
 
 
 def fill_at_price(
@@ -33,12 +34,26 @@ def fill_at_price(
 
     Returns a :class:`~quant_core._results.FillResult` with the signed
     filled quantity and its notional value (``filled_quantity * price``).
+
+    Raises
+    ------
+    ValueError
+        If ``quantity``, ``price``, or ``available_quantity`` (when given)
+        is NaN or inf, if ``price`` is not positive, or if
+        ``available_quantity`` is negative. NaN is rejected explicitly
+        rather than left to a bare ``<= 0``/``< 0`` comparison: a NaN
+        always compares ``False`` there, so it would otherwise silently
+        pass through and be interpreted as "fully filled" (Python's
+        ``min`` keeps its first argument when compared against NaN).
     """
+    require_finite(quantity, name="fill_at_price: quantity")
+    require_finite(price, name="fill_at_price: price")
     if price <= 0:
         raise ValueError(f"price must be positive, got {price}")
     if available_quantity is None:
         filled = float(quantity)
     else:
+        require_finite(available_quantity, name="fill_at_price: available_quantity")
         if available_quantity < 0:
             raise ValueError(f"available_quantity must be non-negative, got {available_quantity}")
         sign = 0.0 if quantity == 0 else (1.0 if quantity > 0 else -1.0)
@@ -57,11 +72,11 @@ def participation_fill(quantity: float, bar_volume: float, *, participation_rate
     Raises
     ------
     ValueError
-        If ``bar_volume`` is negative, or ``participation_rate`` is not
-        in ``(0, 1]``.
+        If ``quantity`` or ``bar_volume`` is NaN or inf, if ``bar_volume``
+        is negative, or if ``participation_rate`` is not in ``(0, 1]``.
     """
-    if bar_volume < 0:
-        raise ValueError(f"bar_volume must be non-negative, got {bar_volume}")
+    require_finite(quantity, name="participation_fill: quantity")
+    require_non_negative(bar_volume, name="participation_fill: bar_volume")
     if not 0.0 < participation_rate <= 1.0:
         raise ValueError(f"participation_rate must be in (0, 1], got {participation_rate}")
     limit = participation_rate * bar_volume

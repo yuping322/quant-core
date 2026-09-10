@@ -72,6 +72,7 @@ from __future__ import annotations
 import numpy as np
 
 from quant_core._results import OptimizationResult
+from quant_core._validate import require_finite
 from quant_core.exceptions import InfeasibleError, NumericalError
 
 _SOLVER_HINT = "install with: pip install 'quant-core[solver]'"
@@ -81,6 +82,7 @@ def _require_covariance(covariance: np.ndarray) -> np.ndarray:
     sigma = np.asarray(covariance, dtype=float)
     if sigma.ndim != 2 or sigma.shape[0] != sigma.shape[1]:
         raise ValueError(f"covariance must be a square 2D array, got shape {sigma.shape}")
+    require_finite(sigma, name="covariance")
     return sigma
 
 
@@ -292,6 +294,7 @@ def mean_variance_weights(
         raise ValueError(
             f"expected_returns shape {mu.shape} does not match covariance {sigma.shape}"
         )
+    require_finite(mu, name="expected_returns")
     n = sigma.shape[0]
     try:
         import cvxpy as cp
@@ -390,6 +393,7 @@ def maximum_sharpe_weights(
         raise ValueError(
             f"expected_returns shape {mu.shape} does not match covariance {sigma.shape}"
         )
+    require_finite(mu, name="expected_returns")
     n = sigma.shape[0]
     try:
         import cvxpy as cp
@@ -498,6 +502,8 @@ def tracking_error_weights(
         raise ValueError(
             f"benchmark_weights shape {b.shape} does not match covariance {sigma.shape}"
         )
+    require_finite(mu, name="expected_returns")
+    require_finite(b, name="benchmark_weights")
     if not np.isclose(b.sum(), 1.0, atol=1e-6):
         raise ValueError(f"benchmark_weights must sum to 1.0, got {b.sum()}")
     n = sigma.shape[0]
@@ -581,6 +587,7 @@ def risk_budget_weights(
         b = np.asarray(budgets, dtype=float)
         if b.shape != (n,):
             raise ValueError(f"budgets shape {b.shape} does not match covariance ({n},)")
+        require_finite(b, name="budgets")
         if not np.isclose(b.sum(), 1.0):
             raise ValueError(f"budgets must sum to 1.0, got {b.sum()}")
         if np.any(b <= 0):

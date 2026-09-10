@@ -22,8 +22,23 @@ for why):
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from types import MappingProxyType
+
+
+def _require_finite(value: float, *, field_name: str, cls_name: str) -> None:
+    """Reject NaN/inf in one accounting value-object field.
+
+    A non-finite ``Fill.price``/``quantity``, ``Dividend.amount_per_share``,
+    or ``Split.ratio`` would otherwise flow straight into
+    :mod:`quant_core.accounting.ledger`'s cash/position arithmetic and turn
+    an entire :class:`AccountState` (cash, every position) into NaN --
+    caught here, once, at construction, rather than by every ledger
+    function that might later consume one of these.
+    """
+    if not math.isfinite(value):
+        raise ValueError(f"{cls_name}.{field_name} must be finite, got {value!r}")
 
 
 @dataclass(frozen=True)
@@ -31,10 +46,15 @@ class Position:
     """One symbol's holding: signed quantity and its average cost basis.
 
     ``avg_cost`` is meaningless (and never read) when ``quantity == 0``.
+    Both fields must be finite.
     """
 
     quantity: float
     avg_cost: float
+
+    def __post_init__(self) -> None:
+        _require_finite(self.quantity, field_name="quantity", cls_name="Position")
+        _require_finite(self.avg_cost, field_name="avg_cost", cls_name="Position")
 
 
 @dataclass(frozen=True)
@@ -49,13 +69,14 @@ class AccountState:
 
     ``str`` keys are the caller's own stable identifiers -- this module
     does not interpret or normalize them (docs/domains/09-accounting.md:
-    "str 键是调用方传入的、不解释语义的稳定标识").
+    "str 键是调用方传入的、不解释语义的稳定标识"). ``cash`` must be finite.
     """
 
     cash: float
     positions: MappingProxyType
 
     def __post_init__(self) -> None:
+        _require_finite(self.cash, field_name="cash", cls_name="AccountState")
         if not isinstance(self.positions, MappingProxyType):
             object.__setattr__(self, "positions", MappingProxyType(dict(self.positions)))
 
@@ -68,7 +89,8 @@ class Fill:
 
     ``price`` must be strictly positive -- unlike ``quantity``, a fill
     price has no sign convention to carry, so a non-positive value is
-    always a caller error, not a valid (if unusual) input.
+    always a caller error, not a valid (if unusual) input. Neither
+    ``quantity`` nor ``price`` may be NaN or inf.
     """
 
     symbol: str
@@ -76,26 +98,38 @@ class Fill:
     price: float
 
     def __post_init__(self) -> None:
+        _require_finite(self.quantity, field_name="quantity", cls_name="Fill")
+        _require_finite(self.price, field_name="price", cls_name="Fill")
         if self.price <= 0:
             raise ValueError(f"Fill.price must be positive, got {self.price!r}")
 
 
 @dataclass(frozen=True)
 class Dividend:
-    """A per-share cash dividend event."""
+    """A per-share cash dividend event. ``amount_per_share`` may not be
+    NaN or inf."""
 
     symbol: str
     amount_per_share: float
+
+    def __post_init__(self) -> None:
+        _require_finite(self.amount_per_share, field_name="amount_per_share", cls_name="Dividend")
 
 
 @dataclass(frozen=True)
 class Split:
     """A stock split/consolidation. ``ratio`` is new-shares-per-old-share
     (``2.0`` for a 2-for-1 split, ``0.5`` for a 1-for-2 reverse split).
+    Must be finite and strictly positive.
     """
 
     symbol: str
     ratio: float
+
+    def __post_init__(self) -> None:
+        _require_finite(self.ratio, field_name="ratio", cls_name="Split")
+        if self.ratio <= 0:
+            raise ValueError(f"Split.ratio must be positive, got {self.ratio!r}")
 
 
 @dataclass(frozen=True)

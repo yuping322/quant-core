@@ -56,6 +56,34 @@ def ema(series: Panel, *, span: int) -> Panel:
     return series.ewm(span=span, adjust=False).mean()
 
 
+def ema_halflife(series: Panel, *, halflife: float) -> Panel:
+    """Exponentially weighted mean parameterized by half-life rather than
+    span, using pandas' weighted-average form (``adjust=True``, the
+    pandas default).
+
+    Ported for ``analysis_v2/factors/barra.py``'s momentum factor
+    (``log_returns.shift(lag).ewm(halflife=halflife).mean()``) and other
+    Barra-style risk-model factors that specify decay as a half-life in
+    trading days rather than a span -- unlike :func:`ema` (``adjust=False``,
+    the recursive/streaming form used by most technical indicators in this
+    package), this uses ``adjust=True`` deliberately, matching the source's
+    own unmodified ``.ewm(halflife=...).mean()`` call: a decay in
+    half-life units is a batch/backtest convention, not a streaming one,
+    and changing ``adjust`` would silently change every early-window value
+    (see pandas' own documentation of the two forms' warm-up difference).
+
+    Parameters
+    ----------
+    series : pd.Series | pd.DataFrame
+    halflife : float
+        Number of periods for the weight to decay by half, > 0.
+    """
+    require_series_or_dataframe(series)
+    if not (halflife > 0):
+        raise ValueError(f"ema_halflife: halflife must be > 0, got {halflife}")
+    return series.ewm(halflife=halflife, adjust=True).mean()
+
+
 def wma(series: Panel, *, window: int) -> Panel:
     """Linearly weighted moving average (most recent value weighted highest)."""
     require_series_or_dataframe(series)

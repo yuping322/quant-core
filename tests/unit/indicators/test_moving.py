@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant_core.indicators.moving import ema, kama, ma, sma, wma
+from quant_core.indicators.moving import ema, ema_halflife, kama, ma, sma, wma
 
 
 def test_ma_hand_computed():
@@ -59,6 +59,41 @@ def test_kama_constant_series_tracks_price():
     np.testing.assert_allclose(valid.to_numpy(), 10.0)
 
 
+def test_ema_halflife_matches_pandas_oracle():
+    # Oracle: a direct, unmodified call to pandas' own ewm(halflife=...,
+    # adjust=True).mean() on a tiny synthetic series -- exactly the call
+    # this function exists to reproduce for barra.py's momentum factor.
+    s = pd.Series([1.0, 2.0, 4.0, 3.0, 5.0, 6.0])
+    result = ema_halflife(s, halflife=3.0)
+    expected = s.ewm(halflife=3.0, adjust=True).mean()
+    pd.testing.assert_series_equal(result, expected)
+
+
+def test_ema_halflife_rejects_non_positive_halflife():
+    with pytest.raises(ValueError):
+        ema_halflife(pd.Series([1.0, 2.0]), halflife=0)
+    with pytest.raises(ValueError):
+        ema_halflife(pd.Series([1.0, 2.0]), halflife=-1.0)
+
+
+def test_ema_halflife_differs_from_span_ema_adjust_mode():
+    # Documents *why* this is a separate function from ema(): ema() uses
+    # adjust=False (recursive/streaming), ema_halflife uses adjust=True
+    # (batch/weighted-average) -- they diverge on exactly the early,
+    # still-warming-up values this distinction is about.
+    s = pd.Series([1.0, 2.0, 4.0, 3.0, 5.0, 6.0])
+    result = ema_halflife(s, halflife=3.0)
+    streaming = s.ewm(halflife=3.0, adjust=False).mean()
+    assert not np.allclose(result.to_numpy(), streaming.to_numpy())
+
+
+def test_ema_halflife_works_on_dataframe():
+    df = pd.DataFrame({"a": [1.0, 2.0, 3.0], "b": [3.0, 2.0, 1.0]})
+    result = ema_halflife(df, halflife=2.0)
+    expected = df.ewm(halflife=2.0, adjust=True).mean()
+    pd.testing.assert_frame_equal(result, expected)
+
+
 def test_moving_functions_do_not_mutate_input(series_factory):
     s = series_factory(50, seed=1)
     original = s.copy()
@@ -66,6 +101,7 @@ def test_moving_functions_do_not_mutate_input(series_factory):
     ema(s, span=5)
     wma(s, window=5)
     kama(s, window=5)
+    ema_halflife(s, halflife=5.0)
     pd.testing.assert_series_equal(s, original)
 
 

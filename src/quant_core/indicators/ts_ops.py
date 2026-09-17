@@ -312,13 +312,18 @@ def ts_argmin(series: Panel, *, window: int) -> Panel:
     return series.rolling(window, min_periods=1).apply(lambda x: float(np.argmin(x)), raw=True)
 
 
-def ts_corr(x: Panel, y: Panel, *, window: int) -> Panel:
+def ts_corr(x: Panel, y: Panel, *, window: int, min_periods: int | None = None) -> Panel:
     """Rolling Pearson correlation between two series (or, for a panel,
     between same-named columns of two panels -- pandas' own
     ``DataFrame.rolling().corr(other)`` is already column-independent).
-    Loose warm-up (``min_periods=1``)."""
+
+    ``min_periods`` defaults to ``1`` (this function's original hardcoded
+    loose warm-up, kept as the default for backward compatibility with
+    existing call sites); pass an explicit value for a source formula that
+    pins a stricter warm-up floor (for example a ``.rolling(20,
+    min_periods=8).corr(...)`` source call)."""
     require_aligned(x, y, names=("x", "y"))
-    return x.rolling(window, min_periods=1).corr(y)
+    return x.rolling(window, min_periods=1 if min_periods is None else min_periods).corr(y)
 
 
 def ts_cov(x: Panel, y: Panel, *, window: int) -> Panel:

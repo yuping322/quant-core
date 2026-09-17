@@ -93,6 +93,27 @@ def test_ts_corr_rejects_misaligned():
         ts_corr(x, y, window=2)
 
 
+def test_ts_corr_default_min_periods_is_loose():
+    # Default (no min_periods) matches the original hardcoded min_periods=1
+    # behavior -- a value is produced as soon as 2+ observations exist.
+    x = pd.Series([1.0, 2.0, 3.0, 4.0, 5.0])
+    y = pd.Series([2.0, 1.0, 4.0, 3.0, 6.0])
+    result = ts_corr(x, y, window=5)
+    expected = x.rolling(5, min_periods=1).corr(y)
+    np.testing.assert_allclose(result.to_numpy(), expected.to_numpy(), equal_nan=True)
+
+
+def test_ts_corr_explicit_min_periods_delays_first_value():
+    x = pd.Series([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])
+    y = pd.Series([2.0, 1.0, 4.0, 3.0, 6.0, 5.0, 8.0, 7.0])
+    result = ts_corr(x, y, window=5, min_periods=4)
+    expected = x.rolling(5, min_periods=4).corr(y)
+    np.testing.assert_allclose(result.to_numpy(), expected.to_numpy(), equal_nan=True)
+    # First 3 positions lack the required 4 observations -> NaN.
+    assert result.iloc[:3].isna().all()
+    assert result.iloc[3:].notna().all()
+
+
 def test_ts_cov_matches_pandas_rolling_cov():
     x = pd.Series([1.0, 3.0, 2.0, 5.0, 4.0])
     y = pd.Series([2.0, 1.0, 4.0, 3.0, 6.0])

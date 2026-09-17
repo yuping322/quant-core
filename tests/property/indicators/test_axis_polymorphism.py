@@ -72,6 +72,7 @@ CASES: list[Case] = [
     (moving.ema_halflife, ("close",), {"halflife": 5.0}),
     (moving.wma, ("close",), {"window": 5}),
     (moving.sma_cn, ("close",), {"n": 9, "m": 2}),
+    (moving.weighted_ma, ("close",), {"weights": [1.0, 2.0, 3.0]}),
     (moving.kama, ("close",), {"window": 10}),
     # oscillator.py
     (oscillator.macd, ("close",), {}),

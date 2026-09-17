@@ -7,6 +7,8 @@ primary series argument, per docs/api-design.md.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 
 from quant_core._panel import full_like, wrap_like
@@ -94,6 +96,31 @@ def wma(series: Panel, *, window: int) -> Panel:
     return clean.rolling(window=window).apply(
         lambda x: np.dot(x, weights) / weights.sum(), raw=True
     )
+
+
+def weighted_ma(series: Panel, *, weights: Sequence[float]) -> Panel:
+    """Rolling weighted average against an arbitrary, explicit weight
+    vector: ``dot(x, weights) / sum(weights)`` over a trailing window of
+    ``len(weights)`` bars, oldest-to-newest aligned with ``weights[0]`` ..
+    ``weights[-1]`` (i.e. ``weights[-1]`` applies to the most recent bar,
+    matching :func:`wma`'s and :func:`quant_core.factors.decay_linear`'s
+    convention). Strict warm-up (``min_periods=len(weights)``, pandas'
+    rolling default).
+
+    Generalizes :func:`wma` (fixed linear ``1..window`` weights) for a
+    source formula with its own explicit, non-linear weight schedule --
+    for example GTJA Alpha191 #25's ``0.9**i`` geometric decay over a
+    12-bar window (``weights = [0.9**i for i in range(12, 0, -1)]``,
+    verified directly against that source).
+    """
+    require_series_or_dataframe(series)
+    w = np.asarray(weights, dtype=float)
+    if w.ndim != 1 or len(w) == 0:
+        raise ValueError("weighted_ma: weights must be a non-empty 1-D sequence")
+    window = len(w)
+    w_sum = w.sum()
+    clean = series.replace([np.inf, -np.inf], np.nan)
+    return clean.rolling(window=window).apply(lambda x: np.dot(x, w) / w_sum, raw=True)
 
 
 def sma_cn(series: Panel, *, n: int, m: int) -> Panel:

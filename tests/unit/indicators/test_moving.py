@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant_core.indicators.moving import ema, ema_halflife, kama, ma, sma, sma_cn, wma
+from quant_core.indicators.moving import ema, ema_halflife, kama, ma, sma, sma_cn, weighted_ma, wma
 
 
 def _reference_sma_cn_loop(series: pd.Series, n: int, m: int) -> pd.Series:
@@ -172,6 +172,39 @@ def test_sma_cn_works_on_dataframe():
     result = sma_cn(df, n=9, m=2)
     expected = df.ewm(alpha=2 / 9, adjust=False).mean()
     pd.testing.assert_frame_equal(result, expected)
+
+
+def test_weighted_ma_hand_computed():
+    s = pd.Series([1.0, 2.0, 3.0])
+    result = weighted_ma(s, weights=[1.0, 2.0, 3.0])
+    # dot([1,2,3],[1,2,3]) / 6 = 14/6 -- matches wma(window=3) exactly.
+    assert result.iloc[-1] == pytest.approx(14 / 6)
+    assert result.iloc[:2].isna().all()
+
+
+def test_weighted_ma_matches_wma_for_linear_weights():
+    s = pd.Series(np.linspace(1.0, 10.0, 15))
+    result = weighted_ma(s, weights=list(range(1, 6)))
+    expected = wma(s, window=5)
+    pd.testing.assert_series_equal(result, expected)
+
+
+def test_weighted_ma_matches_alpha191_25_geometric_weights():
+    # GTJA Alpha191 #25's own weight schedule: 0.9**i for i in range(12,0,-1).
+    weights = [0.9**i for i in range(12, 0, -1)]
+    s = pd.Series(np.linspace(1.0, 5.0, 20))
+
+    def _reference(x: np.ndarray) -> float:
+        return float(np.dot(x, weights) / sum(weights))
+
+    expected = s.rolling(12).apply(_reference, raw=True)
+    result = weighted_ma(s, weights=weights)
+    pd.testing.assert_series_equal(result, expected)
+
+
+def test_weighted_ma_rejects_empty_weights():
+    with pytest.raises(ValueError):
+        weighted_ma(pd.Series([1.0, 2.0]), weights=[])
 
 
 def test_moving_functions_handle_nan_holes(series_factory):

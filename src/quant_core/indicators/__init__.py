@@ -26,7 +26,7 @@ from quant_core.indicators.channel import (
     lowest,
     percentile_rank,
 )
-from quant_core.indicators.moving import ema, ema_halflife, kama, ma, sma, sma_cn, wma
+from quant_core.indicators.moving import ema, ema_halflife, kama, ma, sma, sma_cn, weighted_ma, wma
 from quant_core.indicators.oscillator import cci, kdj, macd, rsi, wr
 from quant_core.indicators.qlib_compat import (
     qlib_corr,
@@ -174,6 +174,7 @@ __all__ = [
     "vol_ratio",
     "vol_ratio_cross",
     "vwma",
+    "weighted_ma",
     "wilder_mean_smooth",
     "wilder_sum_smooth",
     "wma",

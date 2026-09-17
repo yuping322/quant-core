@@ -96,6 +96,40 @@ def wma(series: Panel, *, window: int) -> Panel:
     )
 
 
+def sma_cn(series: Panel, *, n: int, m: int) -> Panel:
+    """Chinese-style recursive moving average, ``SMA(X, N, M)`` in GTJA's
+    Alpha191 notation: ``Y[t] = (M * X[t] + (N - M) * Y[t-1]) / N``, seeded
+    at ``Y`` = the first valid raw value of ``X`` (no smoothing applied to
+    the seed itself).
+
+    This is algebraically an EWM with ``alpha = M / N`` in the recursive
+    (``adjust=False``) form -- pandas' own ``.ewm(adjust=False).mean()``
+    seeds identically (``y_0 = x_0``) and applies the same one-step
+    recursion (``y_t = (1 - alpha) * y_{t-1} + alpha * x_t``) -- so this is
+    implemented directly as ``series.ewm(alpha=m/n, adjust=False).mean()``
+    rather than a Python-level loop. Verified by direct comparison against
+    a reference Python loop transcribed from ``analysis_v2``'s own
+    ``_sma(series, n, m)`` (GTJA Alpha191 source) for a series with a
+    single leading NaN block (max abs diff ~1e-16, i.e. float noise).
+
+    Caveat: the reference loop additionally forward-fills ``Y`` across an
+    *interior* NaN in ``X`` (not just a leading block) before resuming the
+    recursion, whereas pandas' ``ewm`` computes its own (slightly
+    different, but standard) adjustment for an interior gap -- the two
+    diverge by a small amount for a few bars after an interior NaN
+    resumes. This does not matter for a continuous daily OHLCV/derived
+    panel (whose only NaN block is the leading warm-up from an upstream
+    ``diff``/``pct_change``/``shift``), which is the only shape of input
+    this function is used for in this codebase.
+    """
+    require_series_or_dataframe(series)
+    if n <= 0:
+        raise ValueError(f"sma_cn: n must be positive, got {n}")
+    if not (0 < m <= n):
+        raise ValueError(f"sma_cn: m must be in (0, n], got m={m}, n={n}")
+    return series.ewm(alpha=m / n, adjust=False).mean()
+
+
 def kama(close: Panel, *, window: int = 20) -> Panel:
     """Kaufman's Adaptive Moving Average.
 

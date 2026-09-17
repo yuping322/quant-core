@@ -4,7 +4,34 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant_core.indicators.moving import ema, ema_halflife, kama, ma, sma, wma
+from quant_core.indicators.moving import ema, ema_halflife, kama, ma, sma, sma_cn, wma
+
+
+def _reference_sma_cn_loop(series: pd.Series, n: int, m: int) -> pd.Series:
+    """Direct transcription of analysis_v2's own recursive ``_sma(series,
+    n, m)`` (GTJA Alpha191 ``SMA(X,N,M)`` operator): seed at the first
+    valid raw value, then ``Y[t] = (m*X[t] + (n-m)*Y[t-1]) / n``, carrying
+    ``Y`` forward across a NaN in ``X``. This is the independent oracle
+    :func:`sma_cn` is checked against -- not a copy of its implementation.
+    """
+    result = pd.Series(np.nan, index=series.index, dtype=float)
+    if len(series) == 0:
+        return result
+    first_pos = series.first_valid_index()
+    if first_pos is None:
+        return result
+    first_loc = series.index.get_loc(first_pos)
+    result.iloc[first_loc] = series.iloc[first_loc]
+    for i in range(first_loc + 1, len(series)):
+        if pd.isna(series.iloc[i]):
+            if not pd.isna(result.iloc[i - 1]):
+                result.iloc[i] = result.iloc[i - 1]
+        else:
+            prev_val = (
+                result.iloc[i - 1] if not pd.isna(result.iloc[i - 1]) else series.iloc[i]
+            )
+            result.iloc[i] = (m * series.iloc[i] + (n - m) * prev_val) / n
+    return result
 
 
 def test_ma_hand_computed():
@@ -103,6 +130,48 @@ def test_moving_functions_do_not_mutate_input(series_factory):
     kama(s, window=5)
     ema_halflife(s, halflife=5.0)
     pd.testing.assert_series_equal(s, original)
+
+
+def test_sma_cn_matches_reference_loop_with_leading_nan():
+    rng = np.random.default_rng(0)
+    s = pd.Series(rng.normal(size=30))
+    s.iloc[0] = np.nan  # leading NaN, e.g. from an upstream .diff()
+    for n, m in [(9, 1), (9, 2), (13, 2), (20, 1), (11, 2)]:
+        result = sma_cn(s, n=n, m=m)
+        expected = _reference_sma_cn_loop(s, n, m)
+        np.testing.assert_allclose(result.to_numpy(), expected.to_numpy(), atol=1e-9)
+
+
+def test_sma_cn_seeds_at_first_raw_value_not_smoothed():
+    s = pd.Series([5.0, 10.0, 15.0, 20.0])
+    result = sma_cn(s, n=9, m=2)
+    assert result.iloc[0] == pytest.approx(5.0)
+    # Y[1] = (2*10 + 7*5) / 9
+    assert result.iloc[1] == pytest.approx((2 * 10.0 + 7 * 5.0) / 9)
+
+
+def test_sma_cn_matches_ewm_alpha_form():
+    s = pd.Series(np.linspace(1.0, 5.0, 10))
+    result = sma_cn(s, n=9, m=2)
+    expected = s.ewm(alpha=2 / 9, adjust=False).mean()
+    pd.testing.assert_series_equal(result, expected)
+
+
+def test_sma_cn_rejects_invalid_n_or_m():
+    s = pd.Series([1.0, 2.0])
+    with pytest.raises(ValueError):
+        sma_cn(s, n=0, m=1)
+    with pytest.raises(ValueError):
+        sma_cn(s, n=5, m=0)
+    with pytest.raises(ValueError):
+        sma_cn(s, n=5, m=6)
+
+
+def test_sma_cn_works_on_dataframe():
+    df = pd.DataFrame({"a": [1.0, 2.0, 3.0], "b": [3.0, 2.0, 1.0]})
+    result = sma_cn(df, n=9, m=2)
+    expected = df.ewm(alpha=2 / 9, adjust=False).mean()
+    pd.testing.assert_frame_equal(result, expected)
 
 
 def test_moving_functions_handle_nan_holes(series_factory):

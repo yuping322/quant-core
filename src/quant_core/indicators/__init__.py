@@ -26,7 +26,7 @@ from quant_core.indicators.channel import (
     lowest,
     percentile_rank,
 )
-from quant_core.indicators.moving import ema, ema_halflife, kama, ma, sma, wma
+from quant_core.indicators.moving import ema, ema_halflife, kama, ma, sma, sma_cn, wma
 from quant_core.indicators.oscillator import cci, kdj, macd, rsi, wr
 from quant_core.indicators.qlib_compat import (
     qlib_corr,
@@ -153,6 +153,7 @@ __all__ = [
     "rsi",
     "sar",
     "sma",
+    "sma_cn",
     "true_range",
     "ts_all",
     "ts_any",

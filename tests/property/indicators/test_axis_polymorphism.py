@@ -91,6 +91,8 @@ CASES: list[Case] = [
     (ts_ops.ts_diff, ("close",), {"periods": 1}),
     (ts_ops.ts_sum, ("close",), {"window": 5}),
     (ts_ops.ts_std, ("close",), {"window": 5}),
+    (ts_ops.ts_mean, ("close",), {"window": 5}),
+    (ts_ops.ts_autocorr, ("close",), {"window": 11, "lag": 5}),
     (ts_ops.ts_slope, ("close",), {"window": 5}),
     (ts_ops.ts_rank, ("close",), {"window": 5}),
     (ts_ops.ts_count, ("cond",), {"window": 5}),

@@ -11,8 +11,10 @@ from quant_core.indicators.ts_ops import (
     ref,
     ts_all,
     ts_any,
+    ts_autocorr,
     ts_count,
     ts_diff,
+    ts_mean,
     ts_rank,
     ts_slope,
     ts_std,
@@ -67,6 +69,51 @@ def test_ts_slope_flat_series_is_zero():
     s = pd.Series([5.0] * 10)
     result = ts_slope(s, window=5)
     np.testing.assert_allclose(result.dropna().to_numpy(), 0.0, atol=1e-10)
+
+
+def test_ts_mean_strict_warmup_matches_rolling_mean():
+    s = pd.Series([1.0, 2.0, 3.0, 4.0])
+    result = ts_mean(s, window=3)
+    assert pd.isna(result.iloc[0]) and pd.isna(result.iloc[1])
+    assert result.iloc[2] == pytest.approx(2.0)
+    assert result.iloc[3] == pytest.approx(3.0)
+
+
+def test_ts_mean_loose_warmup_override():
+    s = pd.Series([1.0, 2.0, 3.0])
+    result = ts_mean(s, window=3, min_periods=1)
+    assert result.iloc[0] == pytest.approx(1.0)
+    assert result.iloc[1] == pytest.approx(1.5)
+
+
+def test_ts_mean_matches_pandas_oracle():
+    s = pd.Series([1.0, 2.0, np.nan, 4.0, 5.0, 6.0])
+    result = ts_mean(s, window=4, min_periods=2)
+    expected = s.rolling(window=4, min_periods=2).mean()
+    pd.testing.assert_series_equal(result, expected)
+
+
+def test_ts_autocorr_matches_pandas_series_autocorr_oracle():
+    rng = np.random.default_rng(0)
+    s = pd.Series(rng.normal(size=30))
+    result = ts_autocorr(s, window=11, lag=5)
+    expected = s.rolling(window=11).apply(lambda x: pd.Series(x).autocorr(lag=5), raw=False)
+    pd.testing.assert_series_equal(result, expected)
+
+
+def test_ts_autocorr_perfectly_periodic_series_is_plus_one():
+    # A sine wave sampled at its own period has lag == period autocorrelation of 1.0.
+    period = 8
+    s = pd.Series(np.tile([1.0, 2.0, 3.0, 4.0, 3.0, 2.0, 1.0, 0.0], 5))
+    result = ts_autocorr(s, window=period * 3, lag=period)
+    np.testing.assert_allclose(result.dropna().to_numpy(), 1.0, atol=1e-9)
+
+
+def test_ts_autocorr_rejects_bad_params():
+    with pytest.raises(ValueError):
+        ts_autocorr(pd.Series([1.0, 2.0]), window=0, lag=1)
+    with pytest.raises(ValueError):
+        ts_autocorr(pd.Series([1.0, 2.0]), window=2, lag=0)
 
 
 def test_ts_rank_bounded_0_1(series_factory):

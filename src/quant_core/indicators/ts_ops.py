@@ -58,6 +58,56 @@ def ts_std(series: Panel, *, window: int, ddof: int = 1, min_periods: int | None
     return series.rolling(window=window, min_periods=min_periods).std(ddof=ddof)
 
 
+def ts_mean(series: Panel, *, window: int, min_periods: int | None = None) -> Panel:
+    """Rolling mean with an explicit ``min_periods``, completing the
+    ``ts_sum``/``ts_std`` family above (see module warm-up note) for
+    callers that need a *loose* rolling mean -- unlike :func:`quant_core.
+    indicators.moving.ma`, which is always strict (``min_periods=window``,
+    no override), this is for source call sites that pass their own
+    ``min_periods`` (for example a fixed floor like ``min(20, window)``, or
+    a fraction of the window) to a plain ``.rolling(window, min_periods=
+    ...).mean()``. ``min_periods`` defaults to ``window`` (strict) to match
+    ``ts_sum``/``ts_std``'s own default when the caller passes none."""
+    return series.rolling(window=window, min_periods=min_periods).mean()
+
+
+def ts_autocorr(series: Panel, *, window: int, lag: int = 1) -> Panel:
+    """Rolling lag-``k`` autocorrelation: ``pandas.Series.autocorr(lag)``
+    applied independently to each trailing window of length ``window``.
+
+    This is deliberately *not* the same as a rolling correlation between
+    ``series`` and :func:`ref` (``series.shift(lag)``) over the same
+    window -- ``Series.autocorr`` correlates the *first* ``window - lag``
+    and *last* ``window - lag`` values of the window with each other
+    (i.e. it never looks outside the window itself), while a rolling
+    correlation against a globally-shifted series would pull in
+    ``lag`` extra historical values from before the window starts. Ported
+    for ``analysis_v2/factors/gs_quant_factors.py``'s
+    ``gs_autocorrelation_wrapper``, which computes exactly the window-local
+    form via ``returns.rolling(window).apply(lambda x: pd.Series(x).
+    autocorr(lag=lags), raw=False)``.
+
+    Parameters
+    ----------
+    series : pd.Series | pd.DataFrame
+    window : int
+        Rolling window size, >= 1.
+    lag : int
+        Autocorrelation lag, >= 1 (the default lag=1 matches ``pandas``'
+        own ``Series.autocorr`` default).
+    """
+    require_series_or_dataframe(series, "series")
+    if window < 1:
+        raise ValueError(f"ts_autocorr: window must be >= 1, got {window}")
+    if lag < 1:
+        raise ValueError(f"ts_autocorr: lag must be >= 1, got {lag}")
+
+    def _autocorr(x: np.ndarray) -> float:
+        return pd.Series(x).autocorr(lag=lag)
+
+    return series.rolling(window=window).apply(_autocorr, raw=False)
+
+
 def ts_slope(series: Panel, *, window: int) -> Panel:
     """Rolling OLS slope of ``series`` against a 0..window-1 time index.
 

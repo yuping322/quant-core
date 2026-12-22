@@ -39,6 +39,23 @@ def test_cumulative_nav_hand_computed():
     np.testing.assert_allclose(nav.to_numpy(), [110.0, 99.0, 99.0])
 
 
+def test_cumulative_nav_interior_nan_poisons_tail():
+    returns = pd.Series([0.01, np.nan, -0.02, 0.0])
+    nav = cumulative_nav(returns, initial=1.0)
+    assert nav.iloc[0] == pytest.approx(1.01)
+    assert pd.isna(nav.iloc[1])
+    assert pd.isna(nav.iloc[2])
+    assert pd.isna(nav.iloc[3])
+
+
+def test_cumulative_nav_leading_nan_allows_later_compounding():
+    returns = pd.Series([np.nan, 0.01, 0.02])
+    nav = cumulative_nav(returns, initial=100.0)
+    assert pd.isna(nav.iloc[0])
+    assert nav.iloc[1] == pytest.approx(101.0)
+    assert nav.iloc[2] == pytest.approx(103.02)
+
+
 def test_annualized_return_requires_method():
     returns = pd.Series([0.01, 0.02, -0.01])
     with pytest.raises(TypeError):

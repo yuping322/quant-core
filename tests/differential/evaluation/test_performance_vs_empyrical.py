@@ -72,12 +72,12 @@ def test_cumulative_nav_matches_empyrical_cum_returns(empyrical, seed):
     np.testing.assert_allclose(ours.to_numpy(), theirs.to_numpy(), rtol=RTOL, atol=ATOL)
 
 
-def test_cumulative_nav_with_interior_nan_matches_manual_cumprod():
-    """NaN returns are allowed (no inf); each NaN poisons the NAV tail."""
+def test_cumulative_nav_with_interior_nan_poisons_nav_tail():
+    """NaN returns are allowed (no inf); each interior NaN poisons the NAV tail."""
     returns = pd.Series([0.01, np.nan, 0.02, 0.03], index=pd.bdate_range("2024-01-02", periods=4))
     ours = cumulative_nav(returns, initial=100.0)
-    ref = 100.0 * (1.0 + returns).cumprod()
-    np.testing.assert_allclose(ours.to_numpy(), ref.to_numpy(), equal_nan=True)
+    expected = np.array([101.0, np.nan, np.nan, np.nan])
+    np.testing.assert_allclose(ours.to_numpy(), expected, equal_nan=True)
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3])

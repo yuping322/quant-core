@@ -50,13 +50,33 @@ def log_returns(prices: pd.Series, *, periods: int = 1) -> pd.Series:
 
 
 def cumulative_nav(returns: pd.Series, *, initial: float = 1.0) -> pd.Series:
-    """Cumulative net asset value from a simple-return series:
-    ``initial * (1 + returns).cumprod()``.
+    """Cumulative net asset value from a simple-return series.
+
+    Compounds with ``(1 + r)`` for each finite return. A missing return marks
+    that day and every later day as missing NAV (no compounding across the
+    gap). Leading missing returns before the first finite observation are
+    ignored for poisoning but still yield missing NAV on those days.
     """
     require_series(returns, "returns")
     require_no_inf(returns.to_numpy(), "cumulative_nav: returns")
     require_finite(initial, "cumulative_nav: initial")
-    return initial * (1.0 + returns).cumprod()
+    out = np.empty(len(returns), dtype=float)
+    acc = float(initial)
+    started = False
+    poisoned = False
+    for i, r in enumerate(returns.to_numpy(dtype=float, copy=False)):
+        if poisoned:
+            out[i] = np.nan
+            continue
+        if np.isnan(r):
+            if started:
+                poisoned = True
+            out[i] = np.nan
+            continue
+        started = True
+        acc *= 1.0 + r
+        out[i] = acc
+    return pd.Series(out, index=returns.index, dtype=float)
 
 
 def annualized_return(returns: pd.Series, *, periods_per_year: float, method: str) -> float:

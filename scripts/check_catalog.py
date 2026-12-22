@@ -186,17 +186,52 @@ def check_b(entries: list[dict], require: bool) -> list[str]:
     return errors
 
 
+def _api_imported_in_tree(tree: ast.AST, *, module: str, fn: str) -> bool:
+    """True if ``tree`` statically imports or qualifies ``module.fn``."""
+    module_aliases: dict[str, str] = {}
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                name = alias.asname or alias.name.split(".")[-1]
+                module_aliases[name] = alias.name
+                if alias.name == module:
+                    return True
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            for alias in node.names:
+                if alias.name == fn and node.module == module:
+                    return True
+                if alias.name == "*":
+                    return node.module == module or module.startswith(f"{node.module}.")
+        elif isinstance(node, ast.Attribute) and node.attr == fn:
+            qual = _dotted_name(node.value, module_aliases)
+            if qual == module:
+                return True
+    return False
+
+
+def _dotted_name(node: ast.AST, aliases: dict[str, str]) -> str | None:
+    if isinstance(node, ast.Name):
+        return aliases.get(node.id, node.id)
+    if isinstance(node, ast.Attribute):
+        base = _dotted_name(node.value, aliases)
+        if base is None:
+            return None
+        return f"{base}.{node.attr}"
+    return None
+
+
 def consumer_actually_imports(repo_root: str, api: str) -> bool:
     module, _, fn = api.rpartition(".")
-    needles = (f"from {module} import", f"import {module}", f"{module}.{fn}")
     for path in Path(repo_root).rglob("*.py"):
-        if "/.git/" in str(path):
+        if "/.git/" in str(path) or path.name.startswith("."):
             continue
         try:
-            text = path.read_text(errors="ignore")
-        except OSError:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            tree = ast.parse(text, filename=str(path))
+        except (OSError, SyntaxError):
             continue
-        if any(n in text for n in needles):
+        if _api_imported_in_tree(tree, module=module, fn=fn):
             return True
     return False
 

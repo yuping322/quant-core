@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from quant_core.execution.cost import (
     almgren_chriss_impact,
     participation_impact,
     tiered_slippage,
+    turnover_cost,
 )
 
 
@@ -60,3 +62,19 @@ def test_tiered_slippage_monotonic_nonincreasing_in_percentile(seed):
     # Higher percentile (more liquid) should never get a *higher* bps than
     # a lower percentile.
     assert all(result[i] >= result[i + 1] for i in range(len(result) - 1))
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5])
+def test_turnover_cost_nonnegative_and_zero_when_weights_unchanged(seed):
+    rng = np.random.default_rng(seed)
+    symbols = ["a", "b", "c"]
+    w = pd.Series(rng.dirichlet(np.ones(3)), index=symbols)
+    prices = pd.Series(rng.uniform(5.0, 50.0, size=3), index=symbols)
+    adv = pd.Series(rng.uniform(1e5, 1e7, size=3), index=symbols)
+    vol = pd.Series(rng.uniform(0.01, 0.3, size=3), index=symbols)
+    aum = float(rng.uniform(1e5, 1e7))
+    assert turnover_cost(w, w, prices, adv, vol, aum=aum) == 0.0
+    w2 = pd.Series({"a": 0.5, "b": 0.3, "c": 0.2})
+    w_before = pd.Series({"a": 0.2, "b": 0.5, "c": 0.3})
+    cost = turnover_cost(w_before, w2, prices, adv, vol, aum=aum)
+    assert cost >= 0.0

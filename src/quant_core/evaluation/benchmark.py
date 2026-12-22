@@ -26,6 +26,7 @@ from quant_core._validate import (
     require_positive_integer,
     require_series,
 )
+from quant_core.evaluation._rates import annual_risk_free_to_period_rate
 
 
 def _as_returns(benchmark_returns: pd.Series) -> pd.Series:
@@ -48,7 +49,7 @@ def alpha_beta(
     *,
     periods_per_year: float,
     min_observations: int,
-    risk_free: float = 0.03,
+    risk_free: float,
 ) -> tuple[float, float]:
     """OLS-implied annualized alpha and beta vs. a benchmark.
 
@@ -72,9 +73,9 @@ def alpha_beta(
         return 0.0, 0.0
     y = common[0].to_numpy()
     x = common[1].to_numpy()
-    daily_rf = risk_free / periods_per_year
-    y_excess = y - daily_rf
-    x_excess = x - daily_rf
+    period_rf = annual_risk_free_to_period_rate(risk_free, periods_per_year=periods_per_year)
+    y_excess = y - period_rf
+    x_excess = x - period_rf
     x_centered = x_excess - np.mean(x_excess)
     y_centered = y_excess - np.mean(y_excess)
     var_x = float(np.mean(x_centered**2))
@@ -152,7 +153,7 @@ def treynor_ratio(
     *,
     periods_per_year: float,
     min_observations: int,
-    risk_free: float = 0.03,
+    risk_free: float,
 ) -> float:
     """Treynor ratio: (annualized return - risk-free rate) / beta.
 
@@ -205,18 +206,20 @@ def relative_drawdown(
     strategy_returns: pd.Series,
     benchmark_returns: pd.Series,
 ) -> float:
-    """Maximum drawdown of the cumulative excess-return series (strategy
-    minus benchmark, compounded). Matches
-    risk_benchmark.py::calculate_relative_drawdown.
+    """Maximum drawdown of the relative wealth ratio
+    ``cumulative_nav(strategy) / cumulative_nav(benchmark)`` (non-negative).
     """
     require_series(strategy_returns, "strategy_returns")
     require_series(benchmark_returns, "benchmark_returns")
     common = strategy_returns.dropna().align(benchmark_returns.dropna(), join="inner")
     if len(common[0]) < 2:
         return 0.0
-    excess_cum = (1.0 + common[0] - common[1]).cumprod()
-    peak = excess_cum.cummax()
-    dd = (peak - excess_cum) / peak
+    strat_nav = (1.0 + common[0]).cumprod()
+    bench_nav = (1.0 + common[1]).cumprod()
+    rel_nav = strat_nav / bench_nav.replace(0, np.nan)
+    peak = rel_nav.cummax()
+    with np.errstate(divide="ignore", invalid="ignore"):
+        dd = (peak - rel_nav) / peak
     return float(dd.max())
 
 

@@ -33,12 +33,25 @@ def session_of(timestamps, sessions: list[tuple]) -> pd.Series:
     overlaps at a timestamp, the first matching interval (by position in
     ``sessions``) wins -- callers passing non-overlapping sessions (the
     normal case) never observe this rule.
+
+    When ``timestamps`` is a :class:`pandas.Series` or
+    :class:`pandas.DatetimeIndex`, the returned series uses the same index.
     """
-    ts = pd.DatetimeIndex(pd.to_datetime(np.atleast_1d(timestamps)))
+    input_index = None
+    if isinstance(timestamps, pd.Series):
+        input_index = timestamps.index
+        values = timestamps.to_numpy()
+    elif isinstance(timestamps, pd.DatetimeIndex):
+        input_index = timestamps
+        values = timestamps
+    else:
+        values = timestamps
+    ts = pd.DatetimeIndex(pd.to_datetime(np.atleast_1d(values)))
     result = pd.array([pd.NA] * len(ts), dtype="Int64")
     unresolved = np.ones(len(ts), dtype=bool)
     for i, (start, end) in enumerate(sessions):
         matches = unresolved & (ts >= pd.Timestamp(start)) & (ts <= pd.Timestamp(end))
         result[matches] = i
         unresolved &= ~matches
-    return pd.Series(result, index=range(len(ts)))
+    out_index = input_index if input_index is not None else range(len(ts))
+    return pd.Series(result, index=out_index)

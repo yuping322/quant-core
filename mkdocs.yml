@@ -67,6 +67,7 @@ nav:
       - Risk: domains/06-risk.md
       - Portfolio: domains/07-portfolio.md
       - Execution: domains/08-execution.md
+      - "Accounting (historical)": domains/09-accounting.md
       - Backtest: domains/10-backtest.md
       - Market Rules: domains/11-market-rules.md
       - Attribution: domains/12-attribution.md
@@ -89,6 +90,7 @@ nav:
       - "0004: Consumer-driven admission": decisions/0004-consumer-driven-admission.md
       - "0005: Market rules as an independent module": decisions/0005-market-rules-module.md
       - "0006: Admission tiers by correctness source": decisions/0006-admission-tiers.md
+      - "0007: Thin runtime kernel (superseded 1.0)": decisions/0007-thin-runtime-kernel.md
   - Research and migration:
       - Domain implementation survey: research/domain-implementation-survey.md
       - Migration inventory: migration/inventory.md

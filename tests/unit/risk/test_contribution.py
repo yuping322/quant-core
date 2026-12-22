@@ -47,3 +47,23 @@ def test_risk_contribution_higher_weight_higher_contribution():
     cov = np.eye(2) * 0.04
     _port_vol, rc, _rc_pct = risk_contribution(weights, cov)
     assert rc[0] > rc[1]
+
+
+def test_risk_contribution_rejects_non_square_covariance():
+    weights = np.array([0.5, 0.5])
+    with pytest.raises(ValueError):
+        risk_contribution(weights, np.ones((2, 3)))
+
+
+def test_risk_contribution_rejects_nan_weights():
+    with pytest.raises(ValueError):
+        risk_contribution(np.array([0.5, np.nan]), np.eye(2))
+
+
+def test_risk_contribution_zero_portfolio_vol_returns_zeros_not_nan():
+    weights = np.array([0.5, -0.5])
+    cov = np.ones((2, 2))
+    port_vol, rc, rc_pct = risk_contribution(weights, cov)
+    assert port_vol == 0.0
+    np.testing.assert_allclose(rc, 0.0)
+    np.testing.assert_allclose(rc_pct, 0.0)

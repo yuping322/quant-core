@@ -30,7 +30,7 @@ import pandas as pd
 import pytest
 
 from quant_core.evaluation.ic import ic_positive_ratio, ic_summary
-from quant_core.evaluation.resampling import block_bootstrap_mean
+from quant_core.evaluation.resampling import block_bootstrap_ic_test, block_bootstrap_mean
 from quant_core.evaluation.significance import (
     probability_of_backtest_overfitting,
     split_bootstrap_overfit_probability,
@@ -83,6 +83,25 @@ def test_block_bootstrap_mean_matches_independent_vectorized_reimplementation(se
         ref[i] = sample.mean()
 
     np.testing.assert_allclose(ours, ref, rtol=1e-12, atol=1e-14)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_block_bootstrap_ic_test_bootstrap_p_value_matches_manual_bootstrap_leg(seed):
+    ic = pd.Series(np.random.default_rng(900 + seed).normal(0.04, 0.08, size=40))
+    block_size = 5
+    n_bootstrap = 400
+    clean = ic.dropna().to_numpy()
+    means = block_bootstrap_mean(
+        clean, block_size=block_size, n_bootstrap=n_bootstrap, rng=np.random.default_rng(seed)
+    )
+    expected = float(np.mean(means <= 0))
+    result = block_bootstrap_ic_test(
+        ic,
+        block_size=block_size,
+        n_bootstrap=n_bootstrap,
+        rng=np.random.default_rng(seed),
+    )
+    assert result["bootstrap_p_value"] == pytest.approx(expected)
 
 
 def test_pbo_is_near_one_half_when_no_strategy_has_true_skill():

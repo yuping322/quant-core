@@ -45,6 +45,7 @@ def validate_ohlc(open_: pd.Series, high: pd.Series, low: pd.Series, close: pd.S
       ``high < open``, ``close < low``, or ``open < low``).
     - ``nonpositive_mask``/``n_nonpositive``: rows where ``open <= 0`` or
       ``close <= 0``.
+    - ``all_nan_mask``/``n_all_nan``: rows where all four OHLC fields are NaN.
 
     Matches quality_gate.py::_check_ohlc's two checks exactly (its
     ``high``/``low``/``open``/``close`` columns are simply this
@@ -63,12 +64,15 @@ def validate_ohlc(open_: pd.Series, high: pd.Series, low: pd.Series, close: pd.S
 
     inconsistent_mask = (h < lo) | (h < c) | (h < o) | (c < lo) | (o < lo)
     nonpositive_mask = (c <= 0) | (o <= 0)
+    all_nan_mask = o.isna() & h.isna() & lo.isna() & c.isna()
 
     return {
         "inconsistent_mask": inconsistent_mask,
         "n_inconsistent": int(inconsistent_mask.sum()),
         "nonpositive_mask": nonpositive_mask,
         "n_nonpositive": int(nonpositive_mask.sum()),
+        "all_nan_mask": all_nan_mask,
+        "n_all_nan": int(all_nan_mask.sum()),
     }
 
 

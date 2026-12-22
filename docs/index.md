@@ -15,6 +15,9 @@
 9. [Accounting](domains/09-accounting.md)
 10. [Backtest](domains/10-backtest.md)
 11. [Market Rules](domains/11-market-rules.md)
+12. [Attribution](domains/12-attribution.md)
+
+> **1.0 边界**：`quant_core.accounting`、`quant_core.runtime` 与 `backtest.fold_events` 等事件折叠 API 已移出本库公共面；[Accounting](domains/09-accounting.md) 与 [ADR-0007](decisions/0007-thin-runtime-kernel.md) 文档仅作历史参考。
 
 ## 公共设计
 
@@ -40,3 +43,4 @@
 - [ADR-0004：消费者驱动的能力准入](decisions/0004-consumer-driven-admission.md)
 - [ADR-0005：交易所规则作为独立模块](decisions/0005-market-rules-module.md)
 - [ADR-0006：按正确性来源分档的准入](decisions/0006-admission-tiers.md)
+- [ADR-0007：薄运行时内核（1.0 已废止）](decisions/0007-thin-runtime-kernel.md)

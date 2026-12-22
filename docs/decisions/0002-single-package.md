@@ -16,9 +16,12 @@ quant_core.evaluation
 quant_core.risk
 quant_core.portfolio
 quant_core.execution
-quant_core.accounting
 quant_core.backtest
+quant_core.market_rules
+quant_core.attribution
 ```
+
+（`quant_core.accounting` 于 1.0.0 移出公共 API，账务状态转移由上层交易/执行框架承担。）
 
 不为每个组件创建独立 wheel，也不建设 workspace 发布系统。
 

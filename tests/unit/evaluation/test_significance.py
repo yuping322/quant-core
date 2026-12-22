@@ -85,10 +85,50 @@ def test_pbo_stable_winner_has_zero_overfit_probability():
     assert (result["selected_strategy_positions"] == 0).all()
 
 
+def test_pbo_identical_strategy_columns_is_degenerate_pbo_one():
+    """See probability_of_backtest_overfitting docstring Notes: tied ranks -> logit <= 0."""
+    col = np.linspace(0.01, 0.08, 8)
+    performance = pd.DataFrame({"a": col, "b": col})
+    result = probability_of_backtest_overfitting(performance, n_partitions=4, metric="mean")
+    assert result["pbo"] == 1.0
+
+
+def test_ic_significance_matches_t_cdf_two_sided_convention():
+    """Cross-check: same (t_stat, p_value) contract documented on ic_significance."""
+    ic_series = pd.Series([0.1, 0.12, 0.11, 0.09, 0.10, 0.11])
+    t_stat, p_value = ic_significance(ic_series)
+    from quant_core.evaluation._stats import t_cdf
+
+    n = len(ic_series)
+    assert p_value == pytest.approx(float(2.0 * (1.0 - t_cdf(abs(t_stat), df=n - 1))))
+
+
 def test_legacy_split_bootstrap_is_explicitly_named(rng):
     series = pd.Series(rng.normal(0.02, 0.05, size=100))
     result = split_bootstrap_overfit_probability(series, n_bootstrap=50, rng=rng)
     assert 0.0 <= result["probability"] <= 1.0
+
+
+def test_split_bootstrap_returns_half_probability_when_too_few_values():
+    result = split_bootstrap_overfit_probability(
+        pd.Series([0.1] * 10), n_bootstrap=10, rng=np.random.default_rng(0)
+    )
+    assert result["probability"] == 0.5
+    assert "error" in result
+
+
+def test_split_bootstrap_returns_half_when_split_segments_too_small(rng):
+    series = pd.Series(np.concatenate([np.full(3, 0.05), np.full(27, 0.01)]))
+    result = split_bootstrap_overfit_probability(
+        series, n_bootstrap=20, rng=rng, oos_ratio=0.9
+    )
+    assert result["probability"] == 0.5
+    assert "split too small" in result["error"]
+
+
+def test_split_bootstrap_requires_rng():
+    with pytest.raises(TypeError):
+        split_bootstrap_overfit_probability(pd.Series([0.1] * 40))
 
 
 def test_benjamini_hochberg_all_significant():

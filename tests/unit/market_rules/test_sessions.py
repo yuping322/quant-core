@@ -37,3 +37,13 @@ def test_session_of_hand_computed():
 def test_session_of_no_match_is_na():
     result = session_of(["2024-01-02 20:00"], A_SHARE_SESSIONS)
     assert pd.isna(result.iloc[0])
+
+
+def test_session_of_preserves_input_series_index():
+    index = pd.Index(["morning", "lunch", "afternoon"])
+    timestamps = pd.Series(
+        ["2024-01-02 10:00", "2024-01-02 12:00", "2024-01-02 14:00"],
+        index=index,
+    )
+    result = session_of(timestamps, A_SHARE_SESSIONS)
+    assert list(result.index) == list(index)

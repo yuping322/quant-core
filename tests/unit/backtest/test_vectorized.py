@@ -88,6 +88,23 @@ def test_backtest_weights_rejects_mismatched_columns():
         backtest_weights(weights, returns)
 
 
+def test_rebalance_backtest_applies_cost_model_on_turnover_days():
+    idx = pd.date_range("2024-01-01", periods=3, freq="D")
+    prices = pd.DataFrame({"A": [100.0, 110.0, 121.0]}, index=idx)
+    target_weights = pd.DataFrame({"A": [1.0, 0.5]}, index=[idx[0], idx[2]])
+
+    def flat_cost(turnover):
+        return turnover * 0.02
+
+    result = rebalance_backtest(prices, target_weights, frequency="D", cost_model=flat_cost)
+    assert result.turnover.iloc[2] > 0
+    pd.testing.assert_series_equal(
+        result.net_returns,
+        result.gross_returns - result.turnover * 0.02,
+        check_names=False,
+    )
+
+
 def test_rebalance_backtest_holds_between_rebalances():
     idx = pd.date_range("2024-01-01", periods=6, freq="D")
     prices = pd.DataFrame(

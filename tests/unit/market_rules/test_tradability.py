@@ -50,6 +50,14 @@ def test_is_sellable_blocked_at_limit_down():
     assert list(result) == [False, True]
 
 
+def test_is_buyable_and_is_sellable_asymmetric_at_price_limits():
+    close = np.array([10.0, 5.0])
+    buyable = is_buyable(close, up_limit=np.array([10.0, 20.0]))
+    sellable = is_sellable(close, down_limit=np.array([1.0, 5.0]))
+    assert list(buyable) == [False, True]
+    assert list(sellable) == [True, False]
+
+
 def test_is_sellable_blocked_when_suspended():
     result = is_sellable(np.array([5.0, 5.0]), volume=np.array([0.0, 10.0]))
     assert list(result) == [False, True]

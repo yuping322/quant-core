@@ -32,7 +32,7 @@ def test_alpha_beta_perfect_tracking_gives_unit_beta_and_zero_alpha():
     dates = pd.bdate_range("2024-01-02", periods=60)
     bench = pd.Series(_rng().normal(0.0, 0.01, size=60), index=dates)
     strat = bench.copy()
-    alpha, beta = alpha_beta(strat, bench, periods_per_year=252, min_observations=10)
+    alpha, beta = alpha_beta(strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03)
     assert beta == pytest.approx(1.0)
     assert alpha == pytest.approx(0.0, abs=1e-12)
 
@@ -41,14 +41,14 @@ def test_alpha_beta_scaled_strategy_gives_matching_beta():
     dates = pd.bdate_range("2024-01-02", periods=60)
     bench = pd.Series(_rng().normal(0.0, 0.01, size=60), index=dates)
     strat = 2.0 * bench
-    _alpha, beta = alpha_beta(strat, bench, periods_per_year=252, min_observations=10)
+    _alpha, beta = alpha_beta(strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03)
     assert beta == pytest.approx(2.0)
 
 
 def test_alpha_beta_below_min_observations_is_zero():
     strat = _return_series(5)
     bench = _return_series(5, seed=8)
-    assert alpha_beta(strat, bench, periods_per_year=252, min_observations=10) == (0.0, 0.0)
+    assert alpha_beta(strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03) == (0.0, 0.0)
 
 
 def test_capture_ratios_preserve_downside_protection_sign():
@@ -77,9 +77,13 @@ def test_alpha_beta_converts_price_level_benchmark():
     )
     strat = _return_series(30)
     strat.index = dates
-    alpha_p, beta_p = alpha_beta(strat, bench_prices, periods_per_year=252, min_observations=10)
+    alpha_p, beta_p = alpha_beta(
+        strat, bench_prices, periods_per_year=252, min_observations=10, risk_free=0.03
+    )
     bench_returns = bench_prices.pct_change().dropna()
-    alpha_r, beta_r = alpha_beta(strat, bench_returns, periods_per_year=252, min_observations=10)
+    alpha_r, beta_r = alpha_beta(
+        strat, bench_returns, periods_per_year=252, min_observations=10, risk_free=0.03
+    )
     assert alpha_p == pytest.approx(alpha_r)
     assert beta_p == pytest.approx(beta_r)
 
@@ -122,7 +126,10 @@ def test_treynor_ratio_zero_when_beta_non_positive():
     bench = pd.Series(np.full(30, 0.001), index=dates)
     strat = _return_series(30)
     strat.index = dates
-    assert treynor_ratio(strat, bench, periods_per_year=252, min_observations=10) == 0.0
+    assert (
+        treynor_ratio(strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03)
+        == 0.0
+    )
 
 
 def test_treynor_ratio_matches_hand_formula():
@@ -154,6 +161,12 @@ def test_rolling_beta_constant_series_gives_zero_variance_nan():
 def test_relative_drawdown_identical_series_is_zero():
     strat = _return_series(30)
     assert relative_drawdown(strat, strat) == pytest.approx(0.0, abs=1e-12)
+
+
+def test_relative_drawdown_wealth_ratio_numeric_proof():
+    strat = pd.Series([0.5, 0.0])
+    bench = pd.Series([0.0, 0.5])
+    assert relative_drawdown(strat, bench) == pytest.approx(1.0 / 3.0, rel=1e-12)
 
 
 def test_relative_drawdown_underperformance_is_positive():

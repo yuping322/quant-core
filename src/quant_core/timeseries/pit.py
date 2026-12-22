@@ -87,6 +87,7 @@ def mask_before_disclosure(
     *,
     as_of: pd.Series,
     disclosure_date: pd.Series,
+    disclosure_nan_policy: str = "permissive",
 ) -> pd.DataFrame:
     """Set ``columns`` to NaN on every row where ``disclosure_date >
     as_of`` -- i.e. where the value would not yet have been publicly
@@ -99,15 +100,26 @@ def mask_before_disclosure(
     permissive-on-unparseable behavior in
     pit_panel.py::apply_disclosure_lag's path A exactly.
 
+    disclosure_nan_policy : {"permissive", "mask"}
+        When ``"permissive"`` (default), rows with ``disclosure_date`` NaT
+        are left unmasked. When ``"mask"``, NaT disclosure dates are
+        treated as not yet disclosed and ``columns`` are set to NaN.
+
     Only the masking rule itself is ported; the source's column-name
     guessing (finding which of several candidate columns holds the
     disclosure date), ``UserWarning``s, structured logging, and
     ``df.attrs`` audit metadata are caller concerns, not this function's
     -- see the module docstring's scope note.
     """
+    if disclosure_nan_policy not in {"permissive", "mask"}:
+        raise ValueError(
+            "mask_before_disclosure: disclosure_nan_policy must be 'permissive' or 'mask'"
+        )
     require_series(as_of, "as_of")
     require_series(disclosure_date, "disclosure_date")
     future_disclosure_mask = disclosure_date > as_of
+    if disclosure_nan_policy == "mask":
+        future_disclosure_mask = future_disclosure_mask | disclosure_date.isna()
     result = frame.copy()
     result.loc[future_disclosure_mask.fillna(False), columns] = float("nan")
     return result
@@ -133,7 +145,7 @@ def survivorship_summary(
     docstring on this point).
 
     If ``returns`` is given, each potentially-delisted symbol's
-    last-observed return is checked for being both non-null and nonzero
+    last-observed return is checked for being non-null
     (``last_return_captured``); a captured last return is some evidence
     the delisting-day price move was recorded rather than silently
     dropped. ``pct_last_returns_captured`` is the percentage of
@@ -191,7 +203,7 @@ def survivorship_summary(
             rows = by_symbol[by_symbol["symbol"] == symbol]
             last_row = rows.loc[rows["date"].idxmax()]
             last_return = last_row["return"]
-            last_return_captured[symbol] = bool(pd.notna(last_return) and last_return != 0.0)
+            last_return_captured[symbol] = bool(pd.notna(last_return))
         n_captured = sum(last_return_captured.values())
         pct_last_returns_captured = 100.0 * n_captured / n_potentially_delisted
     elif n_potentially_delisted > 0:

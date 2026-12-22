@@ -17,10 +17,10 @@
 
 该命名与 `analysis_v2.signals`、vectorbt `signals` 和 LEAN Alpha/Insight 层的职责接近。
 
-## 候选能力（未准入）
+## 已实现公共 API
 
-优先研究无状态的比较与交叉原语。持有、去抖、top-k 和信号组合必须先定义冲突、反手、
-tie、universe mask、持有期计数和缺失 bar 行为。
+以下函数已随 1.0 发布（权威列表见 [`migration/catalog.yaml`](../migration/catalog.yaml)）。
+冲突、反手、tie-break 等语义以各函数文档字符串为准。
 
 ```python
 cross_above(left, right)

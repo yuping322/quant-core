@@ -15,7 +15,7 @@ quant_core.backtest.comparison.reconcile_vectorized_and_event_results(vectorized
 quant_core.backtest.vectorized.backtest_weights(weights: pd.DataFrame, returns: pd.DataFrame, *, lag: int=1, cost_model: Callable[[pd.Series], pd.Series] | None=None) -> BacktestResult
 quant_core.backtest.vectorized.rebalance_backtest(prices: pd.DataFrame, target_weights: pd.DataFrame, *, frequency: str, cost_model: Callable[[pd.Series], pd.Series] | None=None) -> BacktestResult
 quant_core.evaluation.__all__: alpha_beta, annualized_return, annualized_volatility, benjamini_hochberg, block_bootstrap_ic_test, block_bootstrap_mean, calmar_ratio, capture_ratios, cross_sectional_ic, cumulative_nav, deflated_sharpe_ratio, downside_deviation, drawdown_series, effective_dimension, effective_number_of_bets, forward_returns, greedy_correlation_dedup, ic_decay, ic_ir, ic_mean, ic_positive_ratio, ic_significance, ic_std, ic_summary, information_ratio, log_returns, max_consecutive_losses, max_drawdown, newey_west_tstat, permutation_test_mean, probability_of_backtest_overfitting, purged_kfold_split, recovery_time, redundant_pairs, relative_drawdown, rolling_beta, sharpe_ratio, simple_returns, sortino_ratio, split_bootstrap_overfit_probability, tail_ratio, treynor_ratio, turnover, ulcer_index, walk_forward_split, win_rate
-quant_core.evaluation.benchmark.alpha_beta(strategy_returns: pd.Series, benchmark_returns: pd.Series, *, periods_per_year: float, min_observations: int, risk_free: float=0.03) -> tuple[float, float]
+quant_core.evaluation.benchmark.alpha_beta(strategy_returns: pd.Series, benchmark_returns: pd.Series, *, periods_per_year: float, min_observations: int, risk_free: float) -> tuple[float, float]
 quant_core.evaluation.benchmark.capture_ratios(strategy_returns: pd.Series, benchmark_returns: pd.Series) -> tuple[float, float]
 quant_core.evaluation.benchmark.downside_deviation(returns: pd.Series, *, periods_per_year: float, threshold: float=0.0) -> float
 quant_core.evaluation.benchmark.information_ratio(strategy_returns: pd.Series, benchmark_returns: pd.Series, *, periods_per_year: float) -> tuple[float, float]
@@ -23,7 +23,7 @@ quant_core.evaluation.benchmark.recovery_time(prices: pd.Series) -> dict
 quant_core.evaluation.benchmark.relative_drawdown(strategy_returns: pd.Series, benchmark_returns: pd.Series) -> float
 quant_core.evaluation.benchmark.rolling_beta(strategy_returns: pd.Series, benchmark_returns: pd.Series, *, window: int=60) -> pd.Series
 quant_core.evaluation.benchmark.tail_ratio(returns: pd.Series, *, lower_percentile: float=5.0, upper_percentile: float=95.0) -> float
-quant_core.evaluation.benchmark.treynor_ratio(strategy_returns: pd.Series, benchmark_returns: pd.Series, *, periods_per_year: float, min_observations: int, risk_free: float=0.03) -> float
+quant_core.evaluation.benchmark.treynor_ratio(strategy_returns: pd.Series, benchmark_returns: pd.Series, *, periods_per_year: float, min_observations: int, risk_free: float) -> float
 quant_core.evaluation.benchmark.ulcer_index(prices: pd.Series, *, window: int=14) -> float
 quant_core.evaluation.forward.forward_returns(prices: pd.Series | pd.DataFrame, periods: int, *, entry_shift: int=1) -> pd.Series | pd.DataFrame
 quant_core.evaluation.ic.cross_sectional_ic(factor: pd.DataFrame, forward_returns: pd.DataFrame, *, method: str='rank', min_observations: int) -> pd.Series
@@ -46,7 +46,7 @@ quant_core.evaluation.performance.simple_returns(prices: pd.Series, *, periods: 
 quant_core.evaluation.performance.sortino_ratio(returns: pd.Series, *, periods_per_year: float, risk_free: float=0.0) -> float
 quant_core.evaluation.performance.turnover(weights_history: pd.DataFrame) -> float
 quant_core.evaluation.performance.win_rate(returns: pd.Series) -> float
-quant_core.evaluation.resampling.block_bootstrap_ic_test(ic_series: pd.Series, *, block_size: int=4, n_bootstrap: int=1000, rng: np.random.Generator) -> dict
+quant_core.evaluation.resampling.block_bootstrap_ic_test(ic_series: pd.Series, *, block_size: int=4, n_bootstrap: int=1000, alpha: float=0.1, rng: np.random.Generator) -> dict
 quant_core.evaluation.resampling.block_bootstrap_mean(values: np.ndarray, *, block_size: int, n_bootstrap: int, rng: np.random.Generator) -> np.ndarray
 quant_core.evaluation.resampling.permutation_test_mean(values: np.ndarray, *, n_permutations: int, rng: np.random.Generator, alternative: str='two-sided') -> dict
 quant_core.evaluation.significance.benjamini_hochberg(p_values: np.ndarray, *, alpha: float=0.1) -> dict
@@ -251,7 +251,7 @@ quant_core.signals.ranking.top_k_signal(scores: pd.Series, k: int, *, long: bool
 quant_core.signals.threshold.threshold_signal(values: pd.Series, *, lower: float | None=None, upper: float | None=None, nan_policy: str='propagate') -> pd.Series
 quant_core.timeseries.__all__: adjust_for_dividends, adjust_for_splits, date_range_mask, delisting_return, duplicate_key_mask, dynamic_universe_mask, field_discrepancy, mask_before_disclosure, null_key_mask, null_ratio, shift_sessions, survivorship_summary, trading_days_since_first_seen, unit_sanity_mask, validate_ohlc
 quant_core.timeseries.calendar.shift_sessions(dates, *, periods: int, sessions: np.ndarray)
-quant_core.timeseries.pit.mask_before_disclosure(frame: pd.DataFrame, columns: list[str], *, as_of: pd.Series, disclosure_date: pd.Series) -> pd.DataFrame
+quant_core.timeseries.pit.mask_before_disclosure(frame: pd.DataFrame, columns: list[str], *, as_of: pd.Series, disclosure_date: pd.Series, disclosure_nan_policy: str='permissive') -> pd.DataFrame
 quant_core.timeseries.pit.survivorship_summary(dates: pd.Series, symbols: pd.Series, *, returns: pd.Series | None=None, medium_risk_threshold: float, high_risk_threshold: float) -> dict
 quant_core.timeseries.pit.trading_days_since_first_seen(dates: pd.Series, symbols: pd.Series) -> pd.Series
 quant_core.timeseries.universe.adjust_for_dividends(prices: pd.Series, dividends: dict) -> pd.Series

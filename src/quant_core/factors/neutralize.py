@@ -51,10 +51,12 @@ def neutralize(
 
     for date in panel.index:
         row = panel.loc[date].dropna()
+        labels = industry.reindex(row.index)
+        row = row[labels.notna()]
+        labels = labels[labels.notna()]
         if len(row) < min_group_size:
             _handle_insufficient(date, row, f"{len(row)} observations < {min_group_size}")
             continue
-        labels = industry.reindex(row.index).fillna("UNKNOWN")
         dummies = pd.get_dummies(labels)
         if dummies.shape[1] < 2:
             _handle_insufficient(date, row, "fewer than two distinct industries")

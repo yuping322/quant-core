@@ -53,3 +53,8 @@ def test_inverse_volatility_weights_non_positive_vol_treated_as_one():
     w = inverse_volatility_weights(vols)
     np.testing.assert_allclose(w[0], w[2])
     np.testing.assert_allclose(w[1], w[2])
+
+
+def test_inverse_volatility_weights_nan_vol_raises():
+    with pytest.raises(ValueError, match="finite"):
+        inverse_volatility_weights(np.array([1.0, np.nan]))

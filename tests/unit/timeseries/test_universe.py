@@ -78,6 +78,13 @@ def test_adjust_for_dividends_no_dividends_is_passthrough():
     pd.testing.assert_series_equal(result, prices)
 
 
+def test_adjust_for_dividends_rejects_dividend_gte_reference_price():
+    idx = pd.date_range("2024-01-01", periods=3, freq="D")
+    prices = pd.Series([100.0, 99.0, 98.0], index=idx)
+    with pytest.raises(ValueError, match="dividend"):
+        adjust_for_dividends(prices, {idx[2]: 99.0})
+
+
 def test_delisting_return_hand_computed():
     assert delisting_return(recovery_rate=0.0) == -1.0
     assert delisting_return(recovery_rate=0.3) == pytest.approx(-0.7)

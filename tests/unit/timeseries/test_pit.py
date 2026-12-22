@@ -68,6 +68,21 @@ def test_mask_before_disclosure_nat_disclosure_not_masked():
     assert result["factor"].iloc[0] == 1.0
 
 
+def test_mask_before_disclosure_nan_policy_mask_masks_nat_disclosure():
+    frame = pd.DataFrame({"factor": [1.0, 2.0]})
+    as_of = pd.Series(pd.to_datetime(["2024-01-01", "2024-01-02"]))
+    disclosure_date = pd.Series([pd.NaT, pd.Timestamp("2023-06-01")])
+    result = mask_before_disclosure(
+        frame,
+        ["factor"],
+        as_of=as_of,
+        disclosure_date=disclosure_date,
+        disclosure_nan_policy="mask",
+    )
+    assert np.isnan(result["factor"].iloc[0])
+    assert result["factor"].iloc[1] == 2.0
+
+
 def test_mask_before_disclosure_multiple_columns():
     frame = pd.DataFrame({"a": [1.0, 2.0], "b": [10.0, 20.0], "c": [100.0, 200.0]})
     as_of = pd.Series(pd.to_datetime(["2024-01-01", "2024-01-01"]))
@@ -124,14 +139,14 @@ def test_survivorship_summary_captures_last_return():
     assert result["pct_last_returns_captured"] == pytest.approx(100.0)
 
 
-def test_survivorship_summary_uncaptured_zero_return():
+def test_survivorship_summary_captured_zero_return():
     dates = pd.Series(pd.to_datetime(["2024-01-01", "2024-01-02", "2024-01-01"]))
     symbols = pd.Series(["A", "A", "B"])
     returns = pd.Series([0.01, 0.02, 0.0])
     result = survivorship_summary(
         dates, symbols, returns=returns, medium_risk_threshold=0.05, high_risk_threshold=0.10
     )
-    assert result["last_return_captured"]["B"] is False
+    assert result["last_return_captured"]["B"] is True
 
 
 def test_survivorship_summary_no_returns_gives_none():

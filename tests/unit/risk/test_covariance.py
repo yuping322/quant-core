@@ -45,6 +45,13 @@ def test_ewma_covariance_requires_at_least_2_rows():
         ewma_covariance(fr)
 
 
+def test_ewma_covariance_raises_on_partial_nan_after_dropping_all_nan_rows():
+    fr = _factor_returns(n=10, k=3)
+    fr.iloc[3, 0] = np.nan
+    with pytest.raises(ValueError, match="NaN"):
+        ewma_covariance(fr)
+
+
 def test_ewma_covariance_index_matches_columns():
     fr = _factor_returns(k=3)
     cov = ewma_covariance(fr)

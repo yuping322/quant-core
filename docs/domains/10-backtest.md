@@ -1,9 +1,10 @@
 # Backtest：`quant_core.backtest`
 
-> 状态：B18 已实现 `backtest_weights`/`rebalance_backtest`/`fold_events`/`compare_paths`/
+> 状态：B18 已实现 `backtest_weights`/`rebalance_backtest`/`compare_paths`/
 > `reconcile_vectorized_and_event_results`（见 [`migration/catalog.yaml`](../migration/catalog.yaml)），
 > 在 ADR-0004 两消费者证据**未齐备**时的显式例外准入下（用户 2026-09-08 拍板）。
-> `fold_events`/`compare_paths`/`reconcile_vectorized_and_event_results` 本身是确定型组合子，
+> **1.0**：`fold_events` 已移出公共 API（事件折叠由上层框架承担）。
+> `compare_paths`/`reconcile_vectorized_and_event_results` 本身是确定型组合子，
 > 无业务口径；`backtest_weights`/`rebalance_backtest` 的 `lag=1` 默认与换手口径选择见
 > CHANGELOG.md Batch 18 条目。`lag=1` 仍不能替代 decision/order/fill/valuation 的
 > 完整时间线，向量化与事件回测也只在限定条件下等价；详见[领域实现调研](../research/domain-implementation-survey.md#10-backtest)。
@@ -32,16 +33,6 @@
 ```python
 backtest_weights(weights, returns, *, costs=None, lag=1)
 rebalance_backtest(prices, target_weights, *, frequency, cost_model=None)
-```
-
-### 显式事件折叠
-
-```python
-final_state, snapshots = fold_events(
-    initial_state,
-    events,
-    transition,
-)
 ```
 
 ### 路径比较

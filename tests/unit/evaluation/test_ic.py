@@ -96,6 +96,15 @@ def test_ic_decay_short_series_is_zero():
     assert ic_decay(pd.Series([0.1] * 5)) == 0.0
 
 
+def test_ic_decay_returns_zero_with_at_most_ten_observations():
+    assert ic_decay(pd.Series([0.1] * 10)) == 0.0
+
+
+def test_ic_decay_computes_with_eleven_observations():
+    ic_series = pd.Series(np.linspace(0.01, 0.11, 11))
+    assert ic_decay(ic_series) == pytest.approx(1.0, abs=1e-6)
+
+
 def test_ic_summary_bundles_fields():
     ic_series = pd.Series([0.1, 0.2, np.nan, 0.3])
     summary = ic_summary(ic_series)

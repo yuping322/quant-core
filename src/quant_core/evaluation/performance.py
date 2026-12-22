@@ -25,6 +25,7 @@ from quant_core._validate import (
     require_positive_integer,
     require_series,
 )
+from quant_core.evaluation._rates import annual_risk_free_to_period_rate
 
 
 def simple_returns(prices: pd.Series, *, periods: int = 1) -> pd.Series:
@@ -55,7 +56,7 @@ def cumulative_nav(returns: pd.Series, *, initial: float = 1.0) -> pd.Series:
     require_series(returns, "returns")
     require_no_inf(returns.to_numpy(), "cumulative_nav: returns")
     require_finite(initial, "cumulative_nav: initial")
-    return initial * (1.0 + returns.fillna(0.0)).cumprod()
+    return initial * (1.0 + returns).cumprod()
 
 
 def annualized_return(returns: pd.Series, *, periods_per_year: float, method: str) -> float:
@@ -137,8 +138,8 @@ def sharpe_ratio(
     if len(valid) < 2:
         return 0.0
     if method == "arithmetic":
-        daily_rf = risk_free / periods_per_year
-        excess = valid.to_numpy() - daily_rf
+        period_rf = annual_risk_free_to_period_rate(risk_free, periods_per_year=periods_per_year)
+        excess = valid.to_numpy() - period_rf
         std_r = float(np.std(excess))
         if std_r < 1e-15:
             return 0.0
@@ -175,8 +176,8 @@ def sortino_ratio(
     if len(valid) < 2:
         return 0.0
     ann_ret = annualized_return(valid, periods_per_year=periods_per_year, method="geometric")
-    daily_rf = risk_free / periods_per_year
-    downside = valid[valid < daily_rf]
+    period_rf = annual_risk_free_to_period_rate(risk_free, periods_per_year=periods_per_year)
+    downside = valid[valid < period_rf]
     if len(downside) < 2:
         return 0.0
     # ddof=1: matches metrics_daily.py::compute_sortino's downside.std()

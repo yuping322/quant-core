@@ -1,6 +1,6 @@
 # ADR-0005：交易所规则作为独立模块
 
-- 状态：Proposed
+- 状态：Accepted（`quant_core.market_rules` 已于 1.0 随库发布；语义与 oracle 差异见 catalog Tier-2 标注）
 - 日期：2026-09-04
 
 ## 背景

@@ -55,6 +55,18 @@ def test_effective_number_of_bets_all_ones_is_one():
     assert effective_number_of_bets(corr) == pytest.approx(1.0, abs=1e-6)
 
 
+def test_effective_number_of_bets_rejects_non_square():
+    with pytest.raises(ValueError):
+        effective_number_of_bets(np.ones((2, 3)))
+
+
+def test_effective_number_of_bets_rejects_nan():
+    corr = np.eye(3)
+    corr[1, 0] = np.nan
+    with pytest.raises(ValueError):
+        effective_number_of_bets(corr)
+
+
 def test_effective_dimension_and_effective_number_of_bets_differ_on_partial_correlation():
     corr = np.array([[1.0, 0.3, 0.6], [0.3, 1.0, 0.2], [0.6, 0.2, 1.0]])
     a = effective_dimension(corr)

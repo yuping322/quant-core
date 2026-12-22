@@ -2,7 +2,7 @@
 
 - 原调研日期：2026-09-04
 - 修复复核日期：2026-09-07
-- 当前基线：`quant-core@2730aaa` 加本次未提交修复
+- 当前基线：`quant-core@1.0.x`（2026-12 文档复核）
 - 用途：解释分层逻辑、外部项目做法、当前完成度和下一步
 
 ## 修复后结论
@@ -13,16 +13,12 @@
 API 已按独立公式或成熟库校正；旧仓库的非标准结果放在明确的 `legacy_` 或专名 API 中，供历史
 结果复现。
 
-当前生产代码覆盖 7 个领域：`timeseries`、`indicators`、`factors`、`evaluation`、`risk`、
-`portfolio`、`execution`。`signals`、`accounting`、`backtest`、`market_rules` 仍未实现，这是语义型
-能力尚未完成消费者契约准入，并非代码同步遗漏。
+1.0 公共 API 覆盖 `timeseries`、`indicators`、`factors`、`signals`、`evaluation`、`risk`、
+`portfolio`、`execution`、`backtest`、`market_rules`、`attribution`（见
+[`migration/catalog.yaml`](../migration/catalog.yaml)）。`accounting` 与 `runtime` 已于 1.0
+移出本库；`backtest.fold_events` 同理。
 
-本次复核结果：
-
-- 完整测试：`1045 passed, 75 skipped`；跳过项是当前环境无法加载的可选旧仓库 oracle，独立的
-  SciPy、statsmodels 和 scikit-learn 对照均已运行；
-- Ruff：通过；mypy（Python 3.11 目标）：通过；wheel 构建：通过；
-- 包版本统一为 `0.1.0.dev0`，仍明确处于开发版，不宣称稳定 API。
+本次复核（2026-12）以 CI 与 catalog 检查为准，不再沿用下方修复前快照中的模块缺失结论。
 
 ## 原始审计记录（修复前快照）
 

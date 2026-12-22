@@ -88,7 +88,18 @@ def effective_number_of_bets(corr_matrix: np.ndarray) -> float:
     is applied (unlike :func:`effective_dimension`); ``1.0`` is returned
     if the eigenvalues sum to zero or less. Matches
     core/factor_correlation.py::effective_number_of_bets.
+
+    Raises
+    ------
+    ValueError
+        If ``corr_matrix`` is not a 2-D square matrix of finite values.
     """
+    if corr_matrix.ndim != 2:
+        raise ValueError(f"corr_matrix must be 2-D, got ndim={corr_matrix.ndim}")
+    if corr_matrix.shape[0] != corr_matrix.shape[1]:
+        raise ValueError(f"corr_matrix must be square, got shape={corr_matrix.shape}")
+    if not np.isfinite(corr_matrix).all():
+        raise ValueError("corr_matrix contains NaN or Inf")
     eigenvalues = np.linalg.eigvalsh(corr_matrix)
     if eigenvalues.sum() <= 0:
         return 1.0

@@ -86,7 +86,8 @@ def ewma_covariance(
     F = factor_returns.dropna(how="all")
     if len(F) < 2:
         raise ValueError(f"need at least 2 observation rows, got {len(F)}")
-    F = F.fillna(0.0)
+    if F.isna().any().any():
+        raise ValueError("ewma_covariance: factor_returns contains NaN after dropping all-NaN rows")
     X = F.to_numpy(dtype=float)
     require_finite(X, name="ewma_covariance: factor_returns")
     n = len(F)
@@ -132,7 +133,9 @@ def newey_west_adjust(
     sample Newey-West corrections don't guarantee positive semi-
     definiteness on their own).
     """
-    F = factor_returns.dropna(how="all").fillna(0.0)
+    F = factor_returns.dropna(how="all")
+    if F.isna().any().any():
+        raise ValueError("newey_west_adjust: factor_returns contains NaN after dropping all-NaN rows")
     n = len(F)
     X = F.to_numpy(dtype=float)
     require_finite(X, name="newey_west_adjust: factor_returns")

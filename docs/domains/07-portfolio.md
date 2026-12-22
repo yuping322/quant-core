@@ -19,10 +19,10 @@
 
 `portfolio` 是 LEAN、NautilusTrader、vectorbt 和 PyPortfolioOpt 中都可比较的标准名称。
 
-## 候选能力（未准入）
+## 已实现公共 API
 
-每个优化函数必须先限定 long/short、现金、预算、交易可行性、成本、约束的凸性和 solver
-状态政策。连续权重与离散股数/手数分配应分开准入。
+优化与权重函数已随 B6/B17/B19 发布（见 [`migration/catalog.yaml`](../migration/catalog.yaml)）。
+各函数的长/短、现金、预算与 solver 政策在签名与文档字符串中显式列出。
 
 ### 直接分配
 

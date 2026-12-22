@@ -112,7 +112,7 @@ def test_turnover_cost_hand_computed_fixed_cost_only_when_adv_missing():
         w_before, w_after, prices, adv, vol, aum, commission_bps=3.0, stamp_duty_bps=5.0
     )
     trade_value = 0.1 * aum
-    fixed_cost = (3.0 + 5.0) / 10000.0
+    fixed_cost = 3.0 / 10000.0  # buy: commission only, no stamp duty
     expected = trade_value / aum * 10000 * fixed_cost
     assert result == pytest.approx(expected)
 

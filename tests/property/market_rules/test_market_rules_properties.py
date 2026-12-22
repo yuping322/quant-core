@@ -38,6 +38,19 @@ def test_settlement_date_is_monotonic_in_settlement_days(seed):
     assert d3 > d1
 
 
+@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5])
+def test_limit_up_blocks_buy_but_not_sell_and_limit_down_blocks_sell(seed):
+    close = np.array([10.0, 5.0])
+    up = np.array([10.0, np.nan])
+    down = np.array([np.nan, 5.0])
+    buyable = is_buyable(close, up_limit=up)
+    sellable = is_sellable(close, down_limit=down)
+    assert not buyable[0]
+    assert sellable[0]
+    assert buyable[1]
+    assert not sellable[1]
+
+
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_settlement_date_zero_days_is_identity(seed):
     sessions = np.array([f"2024-01-{d:02d}" for d in range(1, 20)], dtype="datetime64[D]")

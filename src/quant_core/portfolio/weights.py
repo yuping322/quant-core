@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from quant_core._validate import require_finite
+
 
 def equal_weight(n: int) -> np.ndarray:
     """``n`` equal weights summing to 1.0 (``1/n`` each).
@@ -40,8 +42,10 @@ def inverse_volatility_weights(vols: np.ndarray) -> np.ndarray:
     volatility 1.0 (matching the source's ``np.where(vols > 0, 1.0/vols,
     1.0)`` fallback) rather than raising or producing an infinite weight
     -- this only matters for degenerate/placeholder inputs, since a real
-    volatility estimate is never exactly zero or negative.
+    volatility estimate is never exactly zero or negative. NaN volatilities
+    raise rather than silently receiving unit weight.
     """
+    require_finite(vols, name="inverse_volatility_weights: vols")
     with np.errstate(divide="ignore"):
         inv_vols = np.where(vols > 0, 1.0 / vols, 1.0)
     return inv_vols / inv_vols.sum()

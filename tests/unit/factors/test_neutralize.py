@@ -39,6 +39,15 @@ def test_neutralize_below_min_group_size_is_nan():
     assert result.loc[0].isna().all()
 
 
+def test_neutralize_excludes_symbols_with_missing_industry():
+    symbols = [f"S{i}" for i in range(20)]
+    panel = pd.DataFrame({s: [float(i)] for i, s in enumerate(symbols)})
+    industry = pd.Series({s: ("tech" if i < 10 else "finance") for i, s in enumerate(symbols)})
+    industry["S5"] = np.nan
+    result = neutralize(panel, industry=industry, min_group_size=5)
+    assert pd.isna(result.loc[0, "S5"])
+
+
 def test_neutralize_two_groups_produces_residuals(rng):
     symbols = [f"S{i}" for i in range(30)]
     values = rng.normal(size=30)

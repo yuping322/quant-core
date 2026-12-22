@@ -62,6 +62,7 @@ def block_bootstrap_ic_test(
     *,
     block_size: int = 4,
     n_bootstrap: int = 1000,
+    alpha: float = 0.1,
     rng: np.random.Generator,
 ) -> dict:
     """Block-bootstrap significance test for an IC series' mean.
@@ -73,9 +74,14 @@ def block_bootstrap_ic_test(
 
     Parameters
     ----------
+    alpha : float
+        Significance level for ``is_significant``, applied to the
+        block-bootstrap one-sided p-value (H0: mean(IC) <= 0).
     rng : numpy.random.Generator
         No default -- see docs/api-design.md section 6.
     """
+    if not 0.0 < alpha < 1.0:
+        raise ValueError(f"block_bootstrap_ic_test: alpha must be in (0, 1), got {alpha}")
     clean = ic_series.dropna()
     n = len(clean)
     if n < 10:
@@ -106,7 +112,7 @@ def block_bootstrap_ic_test(
         "t_stat": t_stat,
         "p_value": p_value,
         "bootstrap_p_value": bootstrap_p_value,
-        "is_significant": p_value < 0.1,
+        "is_significant": bootstrap_p_value < alpha,
         "n_periods": n,
     }
 

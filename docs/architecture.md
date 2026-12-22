@@ -66,11 +66,10 @@ quant_core/
 ├── risk/          风险估计、暴露与压力计算
 ├── portfolio/     资产分配、约束与优化
 ├── execution/     调仓、费用、滑点与参考成交
-├── accounting/    显式状态转移与损益计算
 ├── market_rules/  交易所制度约束的可成交性判定
 ├── backtest/      对纯组件的参考组合函数
 ├── attribution/   收益分解与因子归因（事后诊断，不产生权重）
-├── runtime/       无 I/O 的回执门禁与 Adapter 调用内核（不含业务运行时）
+# accounting/、runtime/ 于 1.0 移出 quant-core，见 CHANGELOG
 ├── _typing.py     仅在需要时提供共享类型
 └── _results.py    仅在需要时提供共享结果值对象
 ```

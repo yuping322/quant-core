@@ -44,6 +44,17 @@ def test_validate_ohlc_nonpositive_close_flagged():
     assert result["n_nonpositive"] == 1
 
 
+def test_validate_ohlc_all_nan_row_flagged_in_all_nan_mask():
+    o = pd.Series([10.0, np.nan])
+    h = pd.Series([12.0, np.nan])
+    lo = pd.Series([9.0, np.nan])
+    c = pd.Series([11.0, np.nan])
+    result = validate_ohlc(o, h, lo, c)
+    assert result["n_all_nan"] == 1
+    assert not result["all_nan_mask"].iloc[0]
+    assert result["all_nan_mask"].iloc[1]
+
+
 def test_null_key_mask_hand_computed():
     frame = pd.DataFrame({"a": [1, None, 3], "b": [1, 2, None]})
     result = null_key_mask(frame, ["a", "b"])

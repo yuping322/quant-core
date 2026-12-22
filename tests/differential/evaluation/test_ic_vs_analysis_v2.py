@@ -32,6 +32,19 @@ def test_cross_sectional_ic_rank_matches_legacy_min_stocks_5(ic_core, panel_fact
     )
 
 
+def test_cross_sectional_ic_pearson_matches_legacy(ic_core, panel_factory):
+    factor = panel_factory(30, 20, seed=5, holes=True)
+    returns = panel_factory(30, 20, seed=6, holes=True)
+    ours = cross_sectional_ic(factor, returns, method="pearson", min_observations=5)
+    theirs = ic_core.cross_sectional_ic(
+        factor.copy(), returns.copy(), method="pearson", min_stocks=5
+    )
+    common = ours.index.intersection(theirs.index)
+    np.testing.assert_allclose(
+        ours.loc[common].to_numpy(), theirs.loc[common].to_numpy(), equal_nan=True, rtol=1e-8
+    )
+
+
 def test_cross_sectional_ic_min_stocks_default_mismatch_is_real(ic_core, panel_factory):
     """This is the documented disagreement itself: the legacy default of 5
     (core/ic_core.py) and 10 (core/_ic_kernels.py) can produce different

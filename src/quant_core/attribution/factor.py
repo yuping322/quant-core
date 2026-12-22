@@ -20,6 +20,7 @@ import numpy as np
 
 from quant_core._results import FactorAttributionResult
 from quant_core._validate import require_finite, require_positive
+from quant_core.evaluation._rates import annual_risk_free_to_period_rate
 
 
 def factor_return_attribution(
@@ -80,7 +81,7 @@ def factor_return_attribution(
             f"need at least {n_factors + 2} observations for {n_factors} factors, got {n_obs}"
         )
 
-    daily_rf = (1.0 + risk_free_rate) ** (1.0 / periods_per_year) - 1.0
+    daily_rf = annual_risk_free_to_period_rate(risk_free_rate, periods_per_year=periods_per_year)
     y_excess = y - daily_rf
 
     design = np.column_stack([np.ones(n_obs), x])

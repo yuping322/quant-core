@@ -34,6 +34,7 @@ import pytest
 from quant_core._results import AlphaOutput
 from quant_core.attribution.brinson import brinson_attribution
 from quant_core.backtest.vectorized import backtest_weights
+from quant_core.execution.cost import turnover_cost
 from quant_core.execution.fills import fill_at_price
 from quant_core.execution.sizing import target_quantities, trade_deltas
 from quant_core.market_rules.tradability import is_buyable
@@ -232,3 +233,34 @@ def test_end_to_end_pipeline_pit_universe_through_attribution():
     )
     assert reconstructed == pytest.approx(attribution.total_return, abs=1e-10)
     assert attribution.selection_return == pytest.approx(0.0, abs=1e-10)
+
+
+def test_end_to_end_backtest_net_nav_reflects_turnover_execution_costs():
+    """Composition check: a cost_model wired from turnover_cost lowers NAV vs gross."""
+    universe = _build_universe()
+    scores = _build_alpha_scores(universe)
+    signal = _build_signal(scores)
+    raw_weights = _build_raw_weights(signal)
+    realized_weights = _apply_market_rule(raw_weights)
+    returns = PRICES.pct_change().fillna(0.0)
+
+    adv = pd.Series(dict.fromkeys(SYMBOLS, 5000000.0))
+    vol = pd.Series(dict.fromkeys(SYMBOLS, 0.25))
+    aum = 100_000.0
+
+    def _bps_cost(turnover: pd.Series) -> pd.Series:
+        costs = []
+        prev = pd.Series(0.0, index=SYMBOLS)
+        for date in turnover.index:
+            row = realized_weights.loc[date]
+            day_prices = PRICES.loc[date]
+            bps = turnover_cost(prev, row, day_prices, adv, vol, aum=aum)
+            costs.append(bps / 10000.0)
+            prev = row
+        return pd.Series(costs, index=turnover.index)
+
+    gross = backtest_weights(realized_weights, returns, lag=0)
+    net = backtest_weights(realized_weights, returns, lag=0, cost_model=_bps_cost)
+    assert net.nav.iloc[-1] < gross.nav.iloc[-1]
+    assert (net.net_returns <= gross.gross_returns + 1e-12).all()
+    assert net.turnover.sum() > 0

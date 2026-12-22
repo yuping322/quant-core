@@ -107,7 +107,8 @@ def turnover_cost(
     market impact), in bps of AUM.
 
     For every symbol whose weight changes by at least ``1e-10``: a fixed
-    cost of ``(commission_bps + stamp_duty_bps)`` applied to the traded
+    cost of ``commission_bps`` on every leg plus ``stamp_duty_bps`` on sell
+    legs only (``weights_after < weights_before``) applied to the traded
     value's share of AUM, plus :func:`almgren_chriss_impact` on the traded
     value (skipped if that symbol's ``adv_20d`` is non-positive or
     missing; a missing ``volatility`` entry falls back to ``0.02``).
@@ -129,7 +130,8 @@ def turnover_cost(
 
         trade_value = abs(w_after - w_before) * aum
 
-        fixed_cost = (commission_bps + stamp_duty_bps) / 10000.0
+        stamp_bps = stamp_duty_bps if w_after < w_before else 0.0
+        fixed_cost = (commission_bps + stamp_bps) / 10000.0
         total_cost_bps += trade_value / aum * 10000 * fixed_cost
 
         adv = adv_20d.get(sym, 0.0)

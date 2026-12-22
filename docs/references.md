@@ -57,7 +57,7 @@ Alpha/Insight transforms→ quant_core.signals 的部分纯计算
 Risk models/math        → quant_core.risk
 Portfolio math/models   → quant_core.portfolio
 Fee/slippage models     → quant_core.execution
-Holdings/PnL math       → quant_core.accounting
+Holdings/PnL math       → upper-layer execution/accounting frameworks (not quant-core since 1.0)
 Algorithm runtime       → 不属于 quant-core
 ```
 

@@ -86,6 +86,11 @@ def adjust_for_dividends(prices: pd.Series, dividends: dict) -> pd.Series:
         reference_price = prices.loc[prior[-1]]
         if reference_price <= 0:
             raise ValueError(f"adjust_for_dividends: non-positive reference price before {ex_date}")
+        if amount >= reference_price:
+            raise ValueError(
+                f"adjust_for_dividends: dividend {amount} >= reference price "
+                f"{reference_price} before {ex_date}"
+            )
         this_factor = 1.0 - amount / reference_price
         factor.loc[prices.index < ex_ts] *= this_factor
     return prices * factor

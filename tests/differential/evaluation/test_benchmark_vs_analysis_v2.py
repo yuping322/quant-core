@@ -69,12 +69,11 @@ def test_rolling_beta_matches_source(risk_benchmark, seed):
     )
 
 
-@pytest.mark.parametrize("seed", [1, 2, 3])
-def test_relative_drawdown_matches_source(risk_benchmark, seed):
-    strat, bench = _strat_bench(seed)
-    got = relative_drawdown(strat, bench)
-    want = risk_benchmark.calculate_relative_drawdown(strat, bench)
-    assert got == pytest.approx(want)
+def test_relative_drawdown_wealth_ratio_regression():
+    """QC-S02-A01: drawdown on NAV ratio, not additive excess cumprod."""
+    strat = pd.Series([0.5, 0.0])
+    bench = pd.Series([0.0, 0.5])
+    assert relative_drawdown(strat, bench) == pytest.approx(1.0 / 3.0, rel=1e-9)
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3])

@@ -1,6 +1,6 @@
 # ADR-0007：在 quant-core 内允许薄运行时内核
 
-- 状态：Accepted
+- 状态：Superseded（1.0.0 起 `quant_core.runtime` 已从公共 API 移除；本文档仅作历史记录）
 - 日期：2026-09-10
 - 关联：[ADR-0003](0003-io-and-business-outside.md)
 

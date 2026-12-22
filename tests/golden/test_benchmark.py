@@ -40,7 +40,7 @@ def _prices(seed, n=100):
 
 def test_golden_alpha_beta():
     strat, bench = _strat_bench(501)
-    result = alpha_beta(strat, bench, periods_per_year=252, min_observations=10)
+    result = alpha_beta(strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03)
     assert_golden("evaluation.alpha_beta", {"seed": [501]}, list(result), rtol=RTOL, atol=ATOL)
 
 
@@ -60,7 +60,7 @@ def test_golden_capture_ratios():
 
 def test_golden_treynor_ratio():
     strat, bench = _strat_bench(504)
-    result = treynor_ratio(strat, bench, periods_per_year=252, min_observations=10)
+    result = treynor_ratio(strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03)
     assert_golden("evaluation.treynor_ratio", {"seed": [504]}, result, rtol=RTOL, atol=ATOL)
 
 

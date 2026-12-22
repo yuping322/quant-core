@@ -187,6 +187,14 @@ def probability_of_backtest_overfitting(
         ``pbo`` in [0, 1], rank ``logits``, ``rank_percentiles``, selected
         strategy positions, in/out-of-sample selected scores, and the number
         of CSCV combinations.
+
+    Notes
+    -----
+    When every strategy column is identical, each CSCV split yields a
+    median out-of-sample rank and ``pbo`` tends toward **1.0** (all logits
+    at or below zero), not the ~0.5 null for indistinguishable strategies
+    in Bailey et al. (2015). Treat identical columns as a degenerate
+    input, not a calibrated overfitting signal.
     """
     if not isinstance(performance, pd.DataFrame):
         raise TypeError("probability_of_backtest_overfitting: performance must be a DataFrame")

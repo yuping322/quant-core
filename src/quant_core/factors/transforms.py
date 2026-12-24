@@ -213,19 +213,19 @@ def last_diff_value(series: Panel, *, window: int) -> Panel:
     n_rows, n_cols = grid.shape
 
     padded = np.concatenate([np.full((window - 1, n_cols), np.nan), grid], axis=0)
-    windows = np.lib.stride_tricks.sliding_window_view(padded, window, axis=0)
-    # windows.shape == (n_rows, n_cols, window); windows[i] covers rows
-    # [i - window + 1 .. i] of the original (unpadded) series.
-    current = windows[..., -1]
-    history = windows[..., :-1]  # oldest .. closest-to-current
-    candidate = np.isfinite(history) & (history != current[..., None])
-
-    # Scan from closest-to-current backward for the first match.
-    candidate_recent_first = candidate[..., ::-1]
-    history_recent_first = history[..., ::-1]
-    first_match = candidate_recent_first.argmax(axis=-1)
-    picked = np.take_along_axis(history_recent_first, first_match[..., None], axis=-1)[..., 0]
-    result = np.where(candidate.any(axis=-1), picked, np.nan)
+    result = np.full((n_rows, n_cols), np.nan, dtype=float)
+    step = max(1, int(32_000_000 // max(1, n_cols * window * 8)))
+    for s0 in range(0, n_rows, step):
+        s1 = min(n_rows, s0 + step)
+        windows = np.lib.stride_tricks.sliding_window_view(padded[s0 : s1 + window - 1], window, axis=0)
+        current = windows[..., -1]
+        history = windows[..., :-1]
+        candidate = np.isfinite(history) & (history != current[..., None])
+        candidate_recent_first = candidate[..., ::-1]
+        history_recent_first = history[..., ::-1]
+        first_match = candidate_recent_first.argmax(axis=-1)
+        picked = np.take_along_axis(history_recent_first, first_match[..., None], axis=-1)[..., 0]
+        result[s0:s1] = np.where(candidate.any(axis=-1), picked, np.nan)
 
     return wrap_like(result[:, 0] if is_series else result, series)
 

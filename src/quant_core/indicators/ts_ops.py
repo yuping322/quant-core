@@ -121,13 +121,17 @@ def ts_rank(series: Panel, *, window: int) -> Panel:
 
     result = np.full_like(grid, np.nan)
     if n_rows >= window:
-        windows = np.lib.stride_tricks.sliding_window_view(grid, window, axis=0)
-        # windows.shape == (n_rows - window + 1, n_cols, window)
-        last = windows[..., -1]
-        rank_low = (windows < last[..., None]).sum(axis=-1) + 1
-        rank_high = (windows <= last[..., None]).sum(axis=-1)
-        full_valid = ~np.isnan(windows).any(axis=-1)
-        result[window - 1 :] = np.where(full_valid, (rank_low + rank_high) / 2.0 / window, np.nan)
+        n_win = n_rows - window + 1
+        n_cols = grid.shape[1]
+        step = max(1, int(32_000_000 // max(1, n_cols * window * 8)))
+        for s0 in range(0, n_win, step):
+            s1 = min(n_win, s0 + step)
+            windows = np.lib.stride_tricks.sliding_window_view(grid[s0 : s1 + window - 1], window, axis=0)
+            last = windows[..., -1]
+            rank_low = (windows < last[..., None]).sum(axis=-1) + 1
+            rank_high = (windows <= last[..., None]).sum(axis=-1)
+            full_valid = ~np.isnan(windows).any(axis=-1)
+            result[window - 1 + s0 : window - 1 + s1] = np.where(full_valid, (rank_low + rank_high) / 2.0 / window, np.nan)
 
     return wrap_like(result[:, 0] if is_series else result, series)
 
@@ -299,8 +303,12 @@ def _ts_arg_extreme(series: Panel, *, window: int, np_func: Callable[..., np.nda
     for i in range(warm):
         result[i, :] = np_func(grid[: i + 1, :], axis=0)
     if n_rows >= window:
-        windows = np.lib.stride_tricks.sliding_window_view(grid, window, axis=0)
-        result[window - 1 :, :] = np_func(windows, axis=-1)
+        n_win = n_rows - window + 1
+        step = max(1, int(32_000_000 // max(1, n_cols * window * 8)))
+        for s0 in range(0, n_win, step):
+            s1 = min(n_win, s0 + step)
+            windows = np.lib.stride_tricks.sliding_window_view(grid[s0 : s1 + window - 1], window, axis=0)
+            result[window - 1 + s0 : window - 1 + s1, :] = np_func(windows, axis=-1)
 
     return wrap_like(result[:, 0] if is_series else result, series)
 

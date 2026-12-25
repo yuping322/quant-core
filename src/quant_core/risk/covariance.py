@@ -135,7 +135,9 @@ def newey_west_adjust(
     """
     F = factor_returns.dropna(how="all")
     if F.isna().any().any():
-        raise ValueError("newey_west_adjust: factor_returns contains NaN after dropping all-NaN rows")
+        raise ValueError(
+            "newey_west_adjust: factor_returns contains NaN after dropping all-NaN rows"
+        )
     n = len(F)
     X = F.to_numpy(dtype=float)
     require_finite(X, name="newey_west_adjust: factor_returns")

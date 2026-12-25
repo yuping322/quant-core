@@ -17,7 +17,7 @@ def test_alpha_beta_matches_statsmodels_ols():
     strategy = pd.Series(0.0002 + 1.4 * benchmark + rng.normal(0.0, 0.002, size=120))
     periods_per_year = 252
     risk_free = 0.03
-    daily_rf = risk_free / periods_per_year
+    daily_rf = (1.0 + risk_free) ** (1.0 / periods_per_year) - 1.0
     fitted = sm.OLS(
         strategy.to_numpy() - daily_rf,
         sm.add_constant(benchmark.to_numpy() - daily_rf),

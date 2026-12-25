@@ -14,6 +14,21 @@ a bug fix) is always called out explicitly with what changed, why, who is
 affected, and what to do, per docs/versioning.md section 4. Everything else
 here is an interface or implementation change and carries no such warning.
 
+## [1.0.2] - 2026-12-25
+
+Closeout stabilization release aligning downstream pins across the core quant
+stack and entering Bug-only maintenance mode.
+
+### Fixed
+
+- Consolidated audit fixes `#14`–`#58` (including poisoning `cumulative_nav`
+  tail after interior missing returns) on a tagged release.
+- Applied 3D OOM chunking for `transforms`, `oscillator`, and `ts_ops` to bound
+  peak memory on large panels.
+- Aligned `tests/differential/evaluation/test_benchmark_vs_statsmodels.py` with
+  compounded period risk-free conversion (`annual_risk_free_to_period_rate`).
+- Formatted Python sources/tests with `ruff format`.
+
 ## [1.0.1] - 2026-12-14
 
 Final freeze-readiness polish: CI formatting alignment, zero-touch release and

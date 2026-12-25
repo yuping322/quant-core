@@ -32,7 +32,9 @@ def test_alpha_beta_perfect_tracking_gives_unit_beta_and_zero_alpha():
     dates = pd.bdate_range("2024-01-02", periods=60)
     bench = pd.Series(_rng().normal(0.0, 0.01, size=60), index=dates)
     strat = bench.copy()
-    alpha, beta = alpha_beta(strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03)
+    alpha, beta = alpha_beta(
+        strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03
+    )
     assert beta == pytest.approx(1.0)
     assert alpha == pytest.approx(0.0, abs=1e-12)
 
@@ -41,14 +43,19 @@ def test_alpha_beta_scaled_strategy_gives_matching_beta():
     dates = pd.bdate_range("2024-01-02", periods=60)
     bench = pd.Series(_rng().normal(0.0, 0.01, size=60), index=dates)
     strat = 2.0 * bench
-    _alpha, beta = alpha_beta(strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03)
+    _alpha, beta = alpha_beta(
+        strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03
+    )
     assert beta == pytest.approx(2.0)
 
 
 def test_alpha_beta_below_min_observations_is_zero():
     strat = _return_series(5)
     bench = _return_series(5, seed=8)
-    assert alpha_beta(strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03) == (0.0, 0.0)
+    assert alpha_beta(strat, bench, periods_per_year=252, min_observations=10, risk_free=0.03) == (
+        0.0,
+        0.0,
+    )
 
 
 def test_capture_ratios_preserve_downside_protection_sign():

@@ -119,9 +119,7 @@ def test_split_bootstrap_returns_half_probability_when_too_few_values():
 
 def test_split_bootstrap_returns_half_when_split_segments_too_small(rng):
     series = pd.Series(np.concatenate([np.full(3, 0.05), np.full(27, 0.01)]))
-    result = split_bootstrap_overfit_probability(
-        series, n_bootstrap=20, rng=rng, oos_ratio=0.9
-    )
+    result = split_bootstrap_overfit_probability(series, n_bootstrap=20, rng=rng, oos_ratio=0.9)
     assert result["probability"] == 0.5
     assert "split too small" in result["error"]
 

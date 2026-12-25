@@ -217,7 +217,9 @@ def last_diff_value(series: Panel, *, window: int) -> Panel:
     step = max(1, int(32_000_000 // max(1, n_cols * window * 8)))
     for s0 in range(0, n_rows, step):
         s1 = min(n_rows, s0 + step)
-        windows = np.lib.stride_tricks.sliding_window_view(padded[s0 : s1 + window - 1], window, axis=0)
+        windows = np.lib.stride_tricks.sliding_window_view(
+            padded[s0 : s1 + window - 1], window, axis=0
+        )
         current = windows[..., -1]
         history = windows[..., :-1]
         candidate = np.isfinite(history) & (history != current[..., None])

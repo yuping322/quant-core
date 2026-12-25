@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "quant-core"
-version = "1.0.1"
+version = "1.0.2"
 description = "The SciPy of Quantitative Research & Validation — stateless, zero-silent-trap mathematical primitives for factors, risk, portfolio optimization, and statistical evaluation."
 readme = "README.md"
 license = { text = "MIT" }

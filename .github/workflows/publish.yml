@@ -1,9 +1,7 @@
 name: publish
 
 on:
-  push:
-    tags:
-      - "v*"
+  # Private repo is consumed via git URL rather than public PyPI; trigger manually if needed.
   workflow_dispatch:
 
 permissions:

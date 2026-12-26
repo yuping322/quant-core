@@ -1,9 +1,7 @@
 name: docs
 
 on:
-  push:
-    branches:
-      - main
+  # Private repo does not enable GitHub Pages; trigger manually if enabled.
   workflow_dispatch:
 
 permissions:
